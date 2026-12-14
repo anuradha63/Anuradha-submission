@@ -288,7 +288,7 @@ Removing them therefore raises Hindi and the ratio. This confirms the explanatio
 **Retraction of "+4.4%":** In Experiment 4 I wrote that "the sum of the individual changes is about +4.4%". I never computed that number,
 which breaks the "never estimate" rule. Measured now:
 ```
-.venv/Scripts/python -c "import sys; sys.path.insert(0,'partA'); from audit_flaws import *; ..."   (full command in AI_USAGE / session; computes each ratio with run())
+.venv/Scripts/python partA/sum_check.py
 ```
 | change | hin/eng ratio (full precision) | % change vs 5.887147684016937 |
 |---|---|---|
