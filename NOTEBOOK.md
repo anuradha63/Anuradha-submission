@@ -359,8 +359,10 @@ The script also asserts that `analyze()` agrees with its own totals.
 
 **Worked example (hin line 8, "मुझे थोड़ा पानी चाहिए।", 4 words):**
 - XLM-R: 5 tokens: `['▁मुझे', '▁थोड़ा', '▁पानी', '▁चाहिए', '।']`, i.e. one token per word plus the full stop.
-- gpt2: 35 tokens. The first 8 are `b'\xe0\xa4', b'\xae', b'\xe0\xa5', b'\x81', ...`, so each Devanagari code point (3 UTF-8 bytes)
-  is split into about 2 byte-fragment tokens. gpt2 has almost no merges for Devanagari.
+- gpt2: 35 tokens. The first 8 are `b'\xe0\xa4', b'\xae', b'\xe0\xa5', b'\x81', ...`, ~~so each Devanagari code point (3 UTF-8 bytes)
+  is split into about 2 byte-fragment tokens.~~ gpt2 has almost no merges for Devanagari.
+  **[CORRECTION 2026-12-15, see Experiment 8: "about 2" was never computed. Measured: 35 tokens ÷ 22 code points =
+  1.59 tokens per code point on this line (1.5909090909090908). 32 of the 35 tokens are not complete UTF-8 text on their own.]**
 
 **What it means (sample-level only):**
 - The hin/eng tok/word ratio changes **substantially and downward**: 6.11× (gpt2) → 1.16× (XLM-R), on the same text
@@ -375,3 +377,77 @@ The script also asserts that `analyze()` agrees with its own totals.
   The only claim is that on these samples the ratio changes substantially, and downward, when the tokenizer changes.
 
 **Next step:** Not started. Waiting for review.
+
+## 2026-12-15 00:25 IST — Experiment 8: writing partA/EXPLAINER.md, and the new measurements it needed
+
+**Goal:** Write a plain-language walkthrough of items 1–7 with exact commands and unrounded numbers (`partA/EXPLAINER.md`, commit `79f21cf`).
+Writing it needed three explanations that I had not measured before. I measured them instead of guessing. I collected all other numbers
+in the explainer again at full precision from `partA/audit_flaws.py`, `partA/sum_check.py` and `partA/tokenizer_compare.py` logic. No repo files
+changed during measurement; I used `python -B` so no `__pycache__` was written.
+
+### 8a. Why Hindi has 290 code points but 188 graphemes
+
+**Hypothesis:** Combining marks (vowel signs, virama, nukta) attach to the character before them, and conjuncts join two consonants
+into one grapheme. Together they should explain the drop from 290 to 188.
+
+**Command:**
+```
+.venv/Scripts/python -B -c "import sys,unicodedata,regex; sys.stdout.reconfigure(encoding='utf-8'); L=[unicodedata.normalize('NFC',l.strip()) for l in open('starter_kit/corpus_sample/hin_sample.txt',encoding='utf-8') if l.strip()]; s=''.join(L); m=sum(unicodedata.category(c) in ('Mn','Mc') for c in s); g=[x for l in L for x in regex.findall(r'\X',l)]; c=[x for x in g if sum(unicodedata.category(ch)=='Lo' for ch in x)>1]; print(len(s), m, len(s)-m, len(c), len(g), c)"
+```
+**Result:** `290 95 195 7 188 ['ल्की', 'फ़्ते', 'क्या', 'ट्रे', 'च्चे', 'क्रि', 'फ़्त']`
+
+**What it means:**
+- 290 code points − 95 combining marks (Unicode categories Mn + Mc) = 195 grapheme starts.
+- 7 graphemes are conjuncts containing two base letters (category Lo) joined by a virama. That merges 7 more: 195 − 7 = **188**. The numbers add up exactly.
+- Example: फ़्ते is one grapheme made of 5 code points, U+092B U+093C U+094D U+0924 U+0947.
+- The conjunct rule depends on the regex module's Unicode rules (regex 2026.12.10, which documents Unicode 18.0.0). I have not tested older versions.
+
+### 8b. Which English lines lowercasing makes longer (explains change (c))
+
+**Hypothesis:** Change (c) lowered English tok/word, so lowercasing must have *added* tokens to some English lines.
+
+**Command:**
+```
+.venv/Scripts/python -B -c "import tiktoken; e=tiktoken.get_encoding('gpt2'); L=open('starter_kit/corpus_sample/eng_sample.txt',encoding='utf-8').read().splitlines(); [print(n, [e.decode([t]) for t in e.encode(L[n-1])], [e.decode([t]) for t in e.encode(L[n-1].lower())]) for n in (2,6,10)]; print(sum(len(e.encode(l)) for l in L), sum(len(e.encode(l.lower())) for l in L))"
+```
+(Lines 2, 6 and 10 were chosen because a full per-line comparison of cased and lowercased token counts showed that only these differ:
+cased 8/10/12 vs lowercased 9/11/13. All other lines are equal.)
+
+**Result:**
+- line 2: `' Thursday'` (1 token) → `' th', 'ursday'` (2)
+- line 6: `'NASA'` (1) → `'n', 'asa'` (2). `' IS','RO'` → `' is','ro'` is 2 tokens either way.
+- line 10: `' GPU'` (1) → `' g', 'pu'` (2)
+- Totals: **96 tokens as written, 99 lowercased.**
+
+**What it means:** In gpt2's vocabulary these capitalized forms are single tokens and the lowercase forms are not. Lowercasing made English
+3 tokens more expensive than the real text. Hindi is unaffected (459 either way, no case). This is why removing `.lower()` raises the hin/eng ratio.
+
+### 8c. GPT-2 fragment count on "मुझे थोड़ा पानी चाहिए।" (hin line 8)
+
+**Command:**
+```
+.venv/Scripts/python -B -c "import tiktoken; e=tiktoken.get_encoding('gpt2'); l=open('starter_kit/corpus_sample/hin_sample.txt',encoding='utf-8').read().splitlines()[7]; ids=e.encode(l); bad=[i for i in ids if '\ufffd' in e.decode_single_token_bytes(i).decode('utf-8','replace')]; empty=[i for i in ids if not e.decode_single_token_bytes(i).decode('utf-8','ignore')]; print(len(ids), len(bad), len(l), len(empty), len(ids)/len(l))"
+```
+**Result:** `35 32 22 29 1.5909090909090908`, which is:
+- 35 tokens;
+- 32 tokens that are not complete UTF-8 text on their own;
+- 22 code points;
+- 29 tokens that contain *no* valid text at all;
+- 1.59 tokens per code point.
+
+**What it means:** Nearly all of GPT-2's tokens for this line are pieces of a character's bytes. The 32-vs-29 difference is 3 tokens that mix one valid
+character (e.g. a space) with a byte fragment. "Not complete text" (32) is the correct count for "fragment tokens". 29 undercounts them.
+
+**Surprise / correction:** Experiment 7 said gpt2 splits each code point into "about 2" fragment tokens. I never computed that. The measured value is
+1.59 tokens per code point. The Experiment 7 line is now struck through with a correction note under it, and the original text is still visible.
+
+### 8d. Rounding check on the report's "7.0×"
+
+**Command:** `.venv/Scripts/python partA/audit_flaws.py` (baseline row) plus arithmetic on its printed values.
+
+**Result:**
+- The report's 7.0× is the tok/char ratio. Unrounded (1.5791082199963777 / 0.2256359380861302) it is 6.998478315956908.
+- Dividing the rounded printed values (1.579 / 0.226) gives 6.987.
+- Both round to 7.0×, so the report's figure is consistent with either. The explainer uses the unrounded value.
+
+**Next step:** Not started (Step 5 not begun). Waiting for review.
