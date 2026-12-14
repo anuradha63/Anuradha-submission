@@ -451,3 +451,5 @@ character (e.g. a space) with a byte fragment. "Not complete text" (32) is the c
 - Both round to 7.0×, so the report's figure is consistent with either. The explainer uses the unrounded value.
 
 **Next step:** Not started (Step 5 not begun). Waiting for review.
+
+**[CORRECTION to Experiment 8 timestamp] Measurements taken ~00:25 IST; entry written and committed at 00:37 IST.**
