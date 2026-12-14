@@ -1,0 +1,34 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# macOS junk
+__MACOSX/
+.DS_Store
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Downloaded data and model files
+data/
+downloads/
+models/
+hf_cache/
+.cache/
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf
+*.model
+*.tiktoken
+*.parquet
+*.arrow
+*.zip
+*.tar
+*.tar.gz
+*.gz
