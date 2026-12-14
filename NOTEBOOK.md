@@ -227,10 +227,151 @@ all fixes 11.39×, all fixes + matched 11.24×.
 makes the measurement closer to what the report claims to measure (real words, corpus-level fertility, unaltered text,
 visible characters). d and f change nothing, so under the evidence rule they are not fixes. Of the four, b and e
 are choices of definition rather than outright errors, and I have labelled them that way.
-The effects do not simply add up: a+b+c+e together give +3.8%, while the sum of the individual changes is about +4.4%.
+~~The effects do not simply add up: a+b+c+e together give +3.8%, while the sum of the individual changes is about +4.4%.~~
+**[RETRACTED 2026-12-15, see Experiment 5: "+4.4%" was never computed. The measured sum is +3.86%; combined is +3.85%, so the effects DO roughly add up.]**
 
 **Overall:** none of the code changes overturns the "about 6×" headline on these files: the range is 5.89×–6.21×. The bigger
 problems so far are (1) the tok/char "confirmation" depends on the character unit (7.0× vs 10.9×), and (2) the sample is
 10 non-parallel lines, so its sentence choice moves the ratio by about 5%. I have not tested whether any of this holds for another tokenizer.
+
+**Next step:** Not started. Waiting for review.
+
+## 2026-12-15 00:00 IST — Experiment 5: why is eng tok/word 1.265 in both baseline and (g)? + retraction
+
+**Question:** In Experiment 4, eng tok/word was 1.265 for both the full sample and the 4 matched pairs. Is that a bug
+(e.g. (g) not actually switching files) or a coincidence?
+
+**Command:**
+```
+.venv/Scripts/python partA/per_line_breakdown.py > partA/per_line_results.md
+```
+(Original measurement choices: lowercase, `split(" ")`, per-line average, gpt2. The full tables are in `partA/per_line_results.md`.)
+
+**Result: per-line tok/word (tokens / words):**
+
+| eng line | tokens/words | tok/word | in matched set? |
+|---|---|---|---|
+| 1 Bengaluru International Airport… | 12/8 | 1.5000 | no |
+| 2 The Quarterly Review meeting… | 9/7 | 1.2857 | no |
+| 3 I bought this book yesterday… | 13/12 | 1.0833 | no |
+| 4 Children are playing cricket… | 8/7 | 1.1429 | yes |
+| 5 The train arrived exactly on time. | 7/6 | 1.1667 | yes |
+| 6 NASA and ISRO announced… | 11/8 | 1.3750 | no |
+| 7 Please keep the books  in the cupboard. | 10/8 | 1.2500 | yes |
+| 8 We are visiting Mysuru next week. | 9/6 | 1.5000 | yes |
+| 9 Do you want tea or coffee? | 7/6 | 1.1667 | no |
+| 10 The GPU cluster ran out of memory… | 13/11 | 1.1818 | no |
+
+| hin line | tokens/words | tok/word | in matched set? |
+|---|---|---|---|
+| 1 | 47/7 | 6.7143 | no |
+| 2 | 61/8 | 7.6250 | no |
+| 3 | 47/7 | 6.7143 | no |
+| 4 (Mysuru) | 51/7 | 7.2857 | yes |
+| 5 | 34/5 | 6.8000 | no |
+| 6 (train) | 40/5 | 8.0000 | yes |
+| 7 (cricket) | 59/7 | 8.4286 | yes |
+| 8 | 35/4 | 8.7500 | no |
+| 9 | 40/6 | 6.6667 | no |
+| 10 (books) | 45/6 | 7.5000 | yes |
+
+Means (printed by the script):
+- eng full: 12.6521 / 10 = 1.2652056…  eng matched: (1.1429+1.1667+1.2500+1.5000) = 5.0595 / 4 = 1.2648809…
+- hin full: 74.4845 / 10 = 7.4484524…  hin matched: 31.2143 / 4 = 7.8035714…
+
+**What it means:** The same 1.265 is a **coincidence**, not a bug. The files did switch: the matched set has different lines
+and a different raw value (1.26488 vs 1.26521). The 6 unmatched English lines sum to 12.6521 − 5.0595 = 7.5926, an average of
+7.5926 / 6 = 1.2654, which is almost exactly the matched average. So taking them out barely moves the English mean.
+On the Hindi side the unmatched lines average (74.4845 − 31.2143) / 6 = 43.2702 / 6 = 7.2117, lower than the matched 7.8036.
+Removing them therefore raises Hindi and the ratio. This confirms the explanation I gave in Experiment 4.
+
+**Retraction of "+4.4%":** In Experiment 4 I wrote that "the sum of the individual changes is about +4.4%". I never computed that number,
+which breaks the "never estimate" rule. Measured now:
+```
+.venv/Scripts/python -c "import sys; sys.path.insert(0,'partA'); from audit_flaws import *; ..."   (full command in AI_USAGE / session; computes each ratio with run())
+```
+| change | hin/eng ratio (full precision) | % change vs 5.887147684016937 |
+|---|---|---|
+| (a) | 5.92212053477289 | +0.5941% |
+| (b) | 5.907624633431085 | +0.3478% |
+| (c) | 6.058957654723128 | +2.9184% |
+| (e) | 5.887147684016937 | +0.0000% |
+| **sum of a+b+c+e** | | **+3.8603%** |
+| **combined a+b+c+e** | 6.1137295081967205 | **+3.8488%** |
+
+So the individual effects do roughly add up (3.86% vs 3.85%). The "+4.4%" statement is retracted and struck through in Experiment 4.
+
+**Next step:** see Experiments 6–7.
+
+## 2026-12-15 00:01 IST — Experiment 6: Unicode versions of the libraries used
+
+**Commands:**
+```
+.venv/Scripts/python -c "import regex, unicodedata; print(regex.__version__, unicodedata.unidata_version)"
+grep -i "unicode" .venv/Lib/site-packages/regex-*.dist-info/METADATA | head -1
+```
+**Result:**
+- `regex.__version__` = **2026.12.10**. The module has **no runtime attribute** for its Unicode version (`dir(regex)` shows only
+  `DEFAULT_VERSION`, `VERSION0`, `VERSION1`, `UNICODE`, `__version__`, and `VERSION0/1` are regex syntax modes, not Unicode versions).
+  Its package METADATA says: "This module supports **Unicode 18.0.0**." That is the package's documented claim; I could not check it at runtime.
+- Python 3.13.15 `unicodedata.unidata_version` = **15.1.0**. This is what `fertility.py` uses for NFC.
+
+**What it means:** Grapheme clustering (regex, Unicode 18.0.0) and NFC (Python, Unicode 15.1.0) use different Unicode versions.
+I have not tested whether this affects these samples. Since NFC changed 0 lines (Experiment 4), it is unlikely to matter here, but that is unverified.
+
+## 2026-12-15 00:03 IST — Experiment 7: report claim 3 ("any tokenizer will struggle") + bytes
+
+**Hypothesis:** Report finding 3 says Hindi's cost is "a property of the script, not the tokenizer". If that is true, a multilingual
+tokenizer trained with Hindi data (XLM-R) should show a hin/eng ratio similar to gpt2's. If the ratio drops substantially,
+the tokenizer is a major factor, at least on these samples.
+
+**Command (corrected measurement a+b+c+e: split(), total/total, no lowercase, grapheme chars; NFC kept):**
+```
+.venv/Scripts/python partA/tokenizer_compare.py > partA/tokenizer_compare_results.md
+```
+Versions: tiktoken 0.14.0, transformers 5.27.1, tokenizers 0.23.3, regex 2026.12.10. XLM-R loaded as `XLMRobertaTokenizer`,
+HF snapshot `e73636d4f797dec63c3081bb6ed5c7b0bb3f2089` (downloaded to `~/.cache/huggingface`, outside the repo).
+Sanity check: the gpt2 rows equal the Experiment 4 "ALL justified fixes" row (1.231 / 7.525 / 0.214 / 2.441, 6.11×).
+The script also asserts that `analyze()` agrees with its own totals.
+
+**Result: corpus size (tokenizer-independent; NFC, stripped, not lowercased, newlines excluded):**
+
+| lang | words (split()) | code points | graphemes | UTF-8 bytes | bytes/code point | bytes/grapheme |
+|---|---|---|---|---|---|---|
+| eng | 78 | 448 | 448 | 448 | 1.0000 | 1.0000 |
+| hin | 61 | 290 | 188 | 764 | 2.6345 | 4.0638 |
+
+**Per tokenizer:**
+
+| tokenizer | lang | tokens | tok/word | tok/grapheme | tok/byte | unk tokens |
+|---|---|---|---|---|---|---|
+| gpt2 | eng | 96 | 1.231 | 0.214 | 0.2143 | n/a |
+| gpt2 | hin | 459 | 7.525 | 2.441 | 0.6008 | n/a |
+| xlm-roberta-base | eng | 97 | 1.244 | 0.217 | 0.2165 | 0 |
+| xlm-roberta-base | hin | 88 | 1.443 | 0.468 | 0.1152 | 0 |
+
+**hin ÷ eng ratios:**
+
+| tokenizer | tok/word | tok/grapheme | tok/byte |
+|---|---|---|---|
+| gpt2 | 6.11× | 11.39× | 2.80× |
+| xlm-roberta-base | **1.16×** | 2.16× | 0.53× |
+
+**Worked example (hin line 8, "मुझे थोड़ा पानी चाहिए।", 4 words):**
+- XLM-R: 5 tokens: `['▁मुझे', '▁थोड़ा', '▁पानी', '▁चाहिए', '।']`, i.e. one token per word plus the full stop.
+- gpt2: 35 tokens. The first 8 are `b'\xe0\xa4', b'\xae', b'\xe0\xa5', b'\x81', ...`, so each Devanagari code point (3 UTF-8 bytes)
+  is split into about 2 byte-fragment tokens. gpt2 has almost no merges for Devanagari.
+
+**What it means (sample-level only):**
+- The hin/eng tok/word ratio changes **substantially and downward**: 6.11× (gpt2) → 1.16× (XLM-R), on the same text
+  with the same corrected script. English barely changes between tokenizers (1.231 vs 1.244). The whole difference is on the Hindi side
+  (7.525 → 1.443). XLM-R produced 0 unknown tokens, so its low count is not caused by dropping Hindi text as `<unk>`.
+- On these samples this contradicts report claim 3 ("any tokenizer will struggle … property of the script, not the tokenizer").
+  The same Hindi text costs very different amounts depending on the tokenizer.
+- Bytes: Hindi uses 2.63 UTF-8 bytes per code point (4.06 per grapheme); English uses 1.00. gpt2 is a byte-level BPE, so this partly explains
+  gpt2's cost. But even per byte, gpt2 spends 2.80× more tokens on Hindi than English (0.6008 vs 0.2143). The extra bytes alone do not explain the gap;
+  gpt2 also has far fewer merges for Hindi bytes.
+- Per the instructions, I draw **no conclusions about real-world ratios**: 10 non-parallel lines per language is far too small and not like-for-like.
+  The only claim is that on these samples the ratio changes substantially, and downward, when the tokenizer changes.
 
 **Next step:** Not started. Waiting for review.
