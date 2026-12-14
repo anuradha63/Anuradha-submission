@@ -148,3 +148,89 @@ sees the line. The `\r` never reaches the tokenizer. `line.strip()` would be a s
 **What it means:** The CRLF concern is a **dead end**. Line endings make no difference to this script's output.
 
 **Next step:** Not started. Waiting for review.
+
+## 2026-12-14 23:56 IST — Experiment 4: isolate each measurement choice in fertility.py
+
+**Hypothesis:** Several choices in `fertility.py` might change the numbers: how words are counted, how lines
+are averaged, lowercasing, NFC, what counts as a "character", and the seed. Changing them one at a time
+against the baseline shows which ones matter and by how much. Separately, limiting the data to the matched
+sentence pairs from Experiment 2 shows how much the sentence mismatch alone affects the 5.89× ratio.
+
+**Setup:**
+- `partA/fertility_fixed.py` is a copy of `starter_kit/fertility.py` with one switch per change. With no switches
+  it gives the same output as the original. Checked:
+  ```
+  A="--corpus eng=starter_kit/corpus_sample/eng_sample.txt --corpus hin=starter_kit/corpus_sample/hin_sample.txt --tokenizer gpt2"
+  diff <(.venv/Scripts/python starter_kit/fertility.py $A) <(.venv/Scripts/python partA/fertility_fixed.py $A)   -> no output (identical)
+  ```
+- `partA/corpus_matched/{eng,hin}_matched.txt` contain the 4 matched pairs. I extracted them with `sed -n` from the
+  originals, not retyped: eng lines 4,5,7,8 and hin lines 7,6,10,4, in that order. eng 3 / hin 3 is left out,
+  as instructed, because the English adds a clause.
+- One difference from the original: the original calls `random.seed(1337)` at import time. The copy calls it
+  inside `main()` so it can be switched off. Nothing in the script uses `random`, so this cannot change the output
+  (see (f)).
+
+**Command:**
+```
+.venv/Scripts/python partA/audit_flaws.py > partA/audit_results.md
+```
+
+**Result** (values rounded for display; "NO CHANGE" means all 4 numbers are identical at full float precision):
+
+| change | eng tok/word | hin tok/word | eng tok/char | hin tok/char | hin/eng ratio | change vs baseline |
+|---|---|---|---|---|---|---|
+| baseline (original behaviour) | 1.265 | 7.448 | 0.226 | 1.579 | 5.89x | - |
+| (a) split(" ") -> split() | 1.283 | 7.598 | 0.226 | 1.579 | 5.92x | ratio +0.03 (+0.6%); eng t/w +0.018, hin t/w +0.150 |
+| (b) per-line avg -> total/total | 1.253 | 7.403 | 0.221 | 1.583 | 5.91x | ratio +0.02 (+0.3%); eng t/w -0.012, hin t/w -0.045, eng t/c -0.005, hin t/c +0.004 |
+| (c) remove .lower() | 1.229 | 7.448 | 0.220 | 1.579 | 6.06x | ratio +0.17 (+2.9%); eng t/w -0.036, eng t/c -0.006 |
+| (d) remove NFC normalization | 1.265 | 7.448 | 0.226 | 1.579 | 5.89x | NO CHANGE |
+| (e) chars = grapheme clusters (\X) | 1.265 | 7.448 | 0.226 | 2.450 | 5.89x | ratio unchanged; hin t/c +0.871 |
+| (f) remove random.seed(1337) | 1.265 | 7.448 | 0.226 | 1.579 | 5.89x | NO CHANGE |
+| (g) matched sentence pairs only | 1.265 | 7.804 | 0.230 | 1.627 | 6.17x | ratio +0.28 (+4.8%); eng t/w -0.0003, hin t/w +0.355, eng t/c +0.005, hin t/c +0.048 |
+| ALL justified fixes (a+b+c+e), full corpora | 1.231 | 7.525 | 0.214 | 2.441 | 6.11x | ratio +0.23 (+3.8%) |
+| ALL justified fixes (a+b+c+e) + (g) matched | 1.308 | 8.125 | 0.228 | 2.566 | 6.21x | ratio +0.33 (+5.5%) |
+
+Diagnostics printed by the same run:
+- eng: 10 lines, 0 changed by NFC, 10 contain uppercase, 1 empty "word" from `split(" ")`, 448 code points = 448 grapheme clusters.
+- hin: 10 lines, 0 changed by NFC, 0 contain uppercase, 1 empty "word" from `split(" ")`, 290 code points vs 188 grapheme clusters.
+- The only lines mentioning `random` in the original are `import random` and `random.seed(1337)`.
+
+hin÷eng **tok/char** ratio (computed separately, same functions): baseline 7.00×, (e) graphemes 10.86×, (g) matched 7.06×,
+all fixes 11.39×, all fixes + matched 11.24×.
+
+**What each result means, in plain language:**
+- **(a) moves the numbers. Counting error.** `"a  b".split(" ")` gives `['a', '', 'b']`, so a double space counts
+  as an extra, empty word. Each file has one such line. With fewer (correct) words, tokens per word goes up.
+  The effect is small (ratio +0.6%) because only 1 of 10 lines per file is affected.
+- **(b) moves the numbers slightly.** The original averages each line's ratio, so a 6-word line counts as much as a
+  12-word line. Total tokens ÷ total words treats every word equally, which is the usual definition of fertility.
+  This is a choice of definition, not a crash-type bug. Its effect here is +0.3% on the ratio.
+- **(c) moves the numbers, and only for English.** Hindi has no upper/lower case (0 of 10 lines change). Lowercasing
+  therefore changes only the English text, making it *more* expensive under gpt2 (1.229 → 1.265 tok/word). Real
+  traffic is not lowercased, so the original inflates English and shrinks the ratio. Ratio +2.9%, the largest of
+  the code changes.
+- **(d) does nothing on these files.** Both files are already NFC (0 lines changed). Removing it is not a fix; keeping
+  NFC is harmless and could matter for other data. **Not a bug here.**
+- **(e) changes only Hindi tok/char, and by a lot (1.579 → 2.450).** Devanagari writes one visible letter with several code points
+  (consonant + vowel sign / virama). 290 code points form only 188 visible characters. English is unchanged (448 = 448).
+  The tok/word ratio does not change. The report's "7.0× worse per character" therefore depends on what you call a
+  character: 7.00× by code points, 10.86× by grapheme clusters. Report finding 2 says tok/char "confirms" tok/word, but that
+  agreement disappears when the unit changes.
+- **(f) does nothing.** `random` is imported and seeded but never used. It is dead code, **not a bug that affects results.**
+- **(g) Surprise: the matched pairs make the ratio go UP (5.89 → 6.17×), not down.** I expected the mismatch to have inflated Hindi.
+  On these 4 pairs it is the other way round: the unmatched English lines (acronyms, proper nouns) were costing gpt2
+  roughly as much per word as the matched ones, while the unmatched Hindi lines were cheaper than the matched ones.
+  **Caveat: this is 4 sentence pairs (about 26 eng words).** It shows that the mismatch moves the ratio by about 5% on this
+  sample. It does not tell us which direction it would go on a real corpus.
+
+**Why a+b+c+e count as "justified" and d, f do not:** a, b, c and e each move at least one number, and each one
+makes the measurement closer to what the report claims to measure (real words, corpus-level fertility, unaltered text,
+visible characters). d and f change nothing, so under the evidence rule they are not fixes. Of the four, b and e
+are choices of definition rather than outright errors, and I have labelled them that way.
+The effects do not simply add up: a+b+c+e together give +3.8%, while the sum of the individual changes is about +4.4%.
+
+**Overall:** none of the code changes overturns the "about 6×" headline on these files: the range is 5.89×–6.21×. The bigger
+problems so far are (1) the tok/char "confirmation" depends on the character unit (7.0× vs 10.9×), and (2) the sample is
+10 non-parallel lines, so its sentence choice moves the ratio by about 5%. I have not tested whether any of this holds for another tokenizer.
+
+**Next step:** Not started. Waiting for review.
