@@ -723,3 +723,12 @@ Report claim 3 ("any tokenizer will struggle") will fail if a multilingual token
   4. The tokenizer measured is the one actually served. Only gpt2, xlm-roberta-base and cl100k_base were measured; XLM-R is an encoder, used here only as a tokenizer.
 
 **Next step:** Not started (Step 7 not begun). Waiting for review.
+
+**[2026-12-15 13:16 IST CORRECTION to Experiment 10, two approximations replaced by computed values]**
+- "The intervals are narrow (about ±1.2%)": computed from `partA/corrected_analysis_results.md`, the largest relative distance from the point estimate to an interval end is
+  **0.91% (xlm-r hin) to 1.29% (tel, largest)** across all 12 tokenizer×language rows.
+- "they disagree with each other by up to 5× (gpt2 kan: 4.78 per byte vs 19.82 per grapheme)": computed max/min across the four denominators is
+  **at most 4.61× (tel; xlm-r)**. The gpt2 kan example is **19.8218 / 4.7807 = 4.15×**, not "up to 5×".
+- Command: `.venv/Scripts/python -B -c "<regex parse of partA/corrected_analysis_results.md; see AI_USAGE>"`, which printed
+  `max half-width %: (1.2873879417478074, 'tel') min: (0.9144874057436111, 'hin')` and `max spread: (4.613054087027247, 'hf', 'tel') gpt2 kan: 4.146212897692806`.
+  (The label 'hf' is xlm-roberta-base. My parse split the name at the colon.)
