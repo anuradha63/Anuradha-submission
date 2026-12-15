@@ -39,3 +39,9 @@
   **My own fix:** reworded loose comparisons to the sampling interval. starter_kit/ was not modified.
 - 2026-12-15 13:37 IST — memo.md: replaced the two DECISION placeholders with the user's routing recommendation and monitoring threshold (the user's wording, entered verbatim) and removed all "DECISION:" markers. These are the user's decisions; Claude Code only inserted the text. I flagged, without changing it, that "±1–2%" is looser than the measured ±0.91–1.29%.
   **[2026-12-15 13:37 IST] My mistake:** I logged the memo word count (494) before measuring it; `wc -w` gives 526. Corrected in NOTEBOOK with an appended note.
+- 2026-12-15 13:41 IST — Step 8 (Part B), done with Claude Code (Claude Opus 5.5) (measured at 13:40 IST). Wrote partB/kv_math.py (stdlib; parses model_spec.md and bench_log.csv; prints labelled B1–B4 numbers; output in partB/kv_math_output.txt) and partB/serving_analysis.md (B1–B4 + link to Part A memo). NOTEBOOK Experiment 12. **Departures from the brief, all backed by script output:**
+  1. The cap-24 prediction improves batch 48 (−19.2% time) but not batch 32 (+2.9%), so "stabilizes near batch-24 level" is only partly true.
+  2. Lowering max_model_len does not apply (requests are exactly 4096 tokens).
+  3. Added a GB-vs-GiB unit check: only decimal GB matches the log.
+
+  **Unverified:** the vLLM metric name (from memory, flagged in the text), and every cap/fp8 prediction (model-based, not measured). starter_kit/ was not modified.

@@ -956,3 +956,47 @@ At the user's request, the two DECISION placeholders in `partA/memo.md` were rep
 The memo is 494 words. No numbers or results changed.
 
 **[2026-12-15 13:37 IST CORRECTION to the entry above]** "The memo is 494 words" was written before measuring. `wc -w partA/memo.md` prints **526**. That is still about one page.
+
+## 2026-12-15 13:41 IST — Experiment 12: Part B serving analysis (KV budget, preemption anomaly, reported_tok_s) (measured at 13:40 IST)
+
+**Hypothesis:**
+- The long-context throughput drop at batch 32/48 is caused by KV-cache exhaustion (memory), not compute.
+- `reported_tok_s` counts prompt tokens, so it overstates generation throughput.
+
+**Command:** `python partB/kv_math.py > partB/kv_math_output.txt` (stdlib only; parses model_spec.md and bench_log.csv; every number is labelled B1.x–B4.x).
+
+**Result:**
+- **KV budget:**
+  - KV/token = 2 × 28 × 8 × 128 × 2 = **114,688 bytes**.
+  - Per 4096-token sequence: 469,762,048 bytes = 0.4698 GB.
+  - Pool = 24 × 0.92 − 8.40 (weights) − 1.60 (overhead) = **12.08 GB**, room for **25.7151 → 25** full sequences.
+- **Predicted vs logged kv_cache_util:** every non-saturated row matches within ±0.0046; batch 24 long: predicted **0.9333** vs logged **0.93**.
+  The saturated rows (batch 32 and 48) log 0.97 = 25 resident sequences (0.9722).
+- **Unit check:** reading GB as GiB predicts util 0.8296 at batch 24 and preemptions 4/20. The decimal-GB reading predicts 7/23, so decimal GB is the right reading.
+- **Preemptions:** logged 7 and 23 = exactly batch − 25 at 32 and 48. This was a surprise: I expected only an approximate match.
+- **Throughput, long workload** (reported → goodput):
+  - b24: 1607.4 → 200.9
+  - b32: 1384.0 → 173.0
+  - b48: 1298.5 → 162.3
+- **reported_tok_s:** = requests × (prompt + gen) / wall_clock for all 13 rows (max error 0.193 tok/s).
+  Batch-24 goodput = 24 × 512 / 61.16 = 200.92, and 1607.4 × 512/4096 = 200.93.
+- **REPORT_v0 section 2 is reversed in generated tokens:** batch 16 long 163.9 vs short 294.5 tok/s.
+  Its "1600 tok/s" is 1607.4 counted / 200.9 generated, and the best counted value in the log is 2267.3 (short batch 64).
+- **Cap-24 prediction** (back-to-back waves, from measured rows):
+  - batch 48: 122.32 s vs 151.41 measured (**19.2% faster**, 0 preemptions);
+  - batch 32: 97.46 s vs 94.71 measured (**2.9% slower**).
+  - fp8 KV: capacity 51.43 sequences.
+  - gmu 0.95: 27.25.
+  - Lowering max_model_len would reject these exactly-4096-token requests.
+
+**What it means:** The memory model fully explains the anomaly: preemptions start exactly where KV demand exceeds the pool, and their count equals the overflow.
+It is a memory bottleneck, not compute.
+
+**Where I departed from the brief, and why:**
+- The brief predicted that a cap of about 24 "stabilizes throughput near the batch-24 level". On this log's own numbers that holds for batch 48 but **not for batch 32**, which is predicted 2.9% slower.
+  I reported both.
+- "Reduce max_model_len" does not apply here, because the requests are exactly 4096 tokens.
+- The cap results are **predictions** (a wave model built from measured rows), not measurements. The batch 25/26/28 preemption predictions (0/1/3) are untested.
+- vLLM's metric name `vllm:num_preemptions_total` is from memory and may vary by version; the write-up says so.
+
+**Next step:** Not started (Step 9 not begun). Suggested test: rerun long prompts at batch 25/26/28 and with the cap of 24, to check the predictions.

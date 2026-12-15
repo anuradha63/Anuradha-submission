@@ -1,0 +1,98 @@
+======================================================================
+INPUTS (parsed from model_spec.md)
+======================================================================
+layers=28, kv_heads=8, head_dim=128, params=4.2B, fp16=2 bytes
+GPU memory=24.0 GB, gpu_memory_utilization=0.92, non-KV overhead=1.6 GB, max_model_len=4096
+
+======================================================================
+B1  KV-cache budget
+======================================================================
+B1.1 KV bytes per token = 2 (K,V) x 28 x 8 x 128 x 2 = 114688 bytes = 112.0 KiB
+B1.2 KV bytes per 4096-token sequence = 114688 x 4096 = 469762048 bytes = 0.469762 GB = 448.0 MiB
+B1.3 usable GPU memory = 24.0 GB x 0.92 = 22.0800 GB
+B1.4 model weights = 4.2e9 params x 2 bytes = 8.4000 GB
+B1.5 non-KV overhead (model_spec.md assumption) = 1.6000 GB
+B1.6 KV pool = 22.0800 - 8.4000 - 1.6000 = 12.0800 GB
+B1.7 max concurrent 4096-token sequences = 12.0800 GB / 0.469762 GB = 25.7151 -> 25 full sequences
+B1.8 KV pool in tokens = 105329.2 tokens
+
+B1.9 predicted vs logged kv_cache_util (predicted = num_requests x (prompt+gen) x KV/token / pool, capped at 1):
+     batch prompt  gen   seq  predicted  logged    diff
+         1    512  256   768     0.0073     0.01 -0.0027
+         2    512  256   768     0.0146     0.01 +0.0046
+         4    512  256   768     0.0292     0.03 -0.0008
+         8    512  256   768     0.0583     0.06 -0.0017
+        16    512  256   768     0.1167     0.12 -0.0033
+        32    512  256   768     0.2333     0.23 +0.0033
+        64    512  256   768     0.4667     0.47 -0.0033
+         4   3584  512  4096     0.1556     0.16 -0.0044
+         8   3584  512  4096     0.3111     0.31 +0.0011
+        16   3584  512  4096     0.6222     0.62 +0.0022
+        24   3584  512  4096     0.9333     0.93 +0.0033
+        32   3584  512  4096     1.2444*    0.97 +0.0300
+        48   3584  512  4096     1.8666*    0.97 +0.0300
+     (* = demand exceeds the pool; util cannot exceed 1, so these rows are where preemption is expected)
+B1.10 util with exactly 25 resident 4096-token sequences = 0.9722
+
+B1.11 sensitivity (GB read as GiB): pool = 13.5902 GB -> capacity 28.9300 sequences; predicted util at batch 24 x 4096 = 0.8296 (logged 0.93)
+      decimal-GB prediction at batch 24 x 4096 = 0.9333 (logged 0.93)
+      GiB reading predicts preemptions at batch 32 / 48 = 4 / 20 (logged 7 / 23); decimal-GB reading predicts 7 / 23
+
+======================================================================
+B2  Long-context throughput anomaly (prompt 3584 + gen 512 = 4096)
+======================================================================
+     batch reported_tok_s goodput(gen tok/s) preempted predicted preempt (batch-cap) ttft_p50 ms e2e_p95 ms  util
+         4          565.4               70.7         0                             0       483.2    32673.3  0.16
+         8          902.6              112.8         0                             0       519.0    39982.9  0.31
+        16         1311.4              163.9         0                             0       498.3    54602.1  0.62
+        24         1607.4              200.9         0                             0       500.5    69221.3  0.93
+        32         1384.0              173.0         7                             7       636.9    97465.7  0.97
+        48         1298.5              162.3        23                            23       955.4   105427.5  0.97
+
+B2.1 'wave' prediction for a cap of max concurrent sequences = 24 (identical requests finish together,
+     so capped runs execute as back-to-back waves; uses measured wall-clock of the matching batch rows):
+     batch 32: predicted wall 97.46 s (measured 94.71 s, +2.9%); predicted reported_tok_s 1344.9 (measured 1384.0); predicted goodput 168.1 (measured 173.0); predicted preemptions 0 (measured 7)
+     batch 48: predicted wall 122.32 s (measured 151.41 s, -19.2%); predicted reported_tok_s 1607.3 (measured 1298.5); predicted goodput 200.9 (measured 162.3); predicted preemptions 0 (measured 23)
+     batch 32 wave = one 24-wave (61.16 s, batch-24 row) + one 8-wave (36.30 s, batch-8 row)
+
+B2.2 alternative: fp8 KV cache (1 byte/element) -> KV per token 57344 bytes, capacity 51.4303 sequences; predicted util at batch 48 x 4096 = 0.9333
+B2.3 alternative: gpu_memory_utilization 0.95 -> pool 12.8000 GB, capacity 27.2478 sequences
+B2.4 max_model_len: these requests are exactly 3584+512 = 4096 tokens = max_model_len, so lowering it would reject them.
+B2.5 short-prompt cost of a global cap of 24: short batch 64 currently runs at util 0.47 with no preemption and 2267.3 reported tok/s; a cap of 24 would force waves there too (no batch-24 short row exists to predict the exact value).
+
+======================================================================
+B3  What reported_tok_s counts
+======================================================================
+B3.1 hypothesis reported_tok_s = num_requests x (prompt_len + gen_len) / wall_clock_s: max |calc - logged| over all 13 rows = 0.193 tok/s
+B3.2 batch 24 long: 24 x 4096 / 61.16 = 1607.33 tok/s (logged 1607.4)
+B3.3 goodput (generated tokens only): 24 x 512 / 61.16 = 200.92 tok/s
+B3.4 second derivation: 1607.4 x (512 / 4096) = 200.93 tok/s
+B3.5 goodput for every row (generated tokens / wall-clock):
+     batch  1 prompt  512: reported    70.2  goodput   23.4  (generated share of counted tokens = 0.3333)
+     batch  2 prompt  512: reported   132.3  goodput   44.1  (generated share of counted tokens = 0.3333)
+     batch  4 prompt  512: reported   261.0  goodput   87.0  (generated share of counted tokens = 0.3333)
+     batch  8 prompt  512: reported   495.4  goodput  165.2  (generated share of counted tokens = 0.3333)
+     batch 16 prompt  512: reported   883.2  goodput  294.5  (generated share of counted tokens = 0.3333)
+     batch 32 prompt  512: reported  1489.6  goodput  496.5  (generated share of counted tokens = 0.3333)
+     batch 64 prompt  512: reported  2267.3  goodput  755.7  (generated share of counted tokens = 0.3333)
+     batch  4 prompt 3584: reported   565.4  goodput   70.7  (generated share of counted tokens = 0.1250)
+     batch  8 prompt 3584: reported   902.6  goodput  112.8  (generated share of counted tokens = 0.1250)
+     batch 16 prompt 3584: reported  1311.4  goodput  163.9  (generated share of counted tokens = 0.1250)
+     batch 24 prompt 3584: reported  1607.4  goodput  200.9  (generated share of counted tokens = 0.1250)
+     batch 32 prompt 3584: reported  1384.0  goodput  173.0  (generated share of counted tokens = 0.1250)
+     batch 48 prompt 3584: reported  1298.5  goodput  162.3  (generated share of counted tokens = 0.1250)
+B3.6 report's batch-16 comparison: reported long 1311.4 vs short 883.2; goodput long 163.9 vs short 294.5
+B3.7 best observed reported_tok_s in the log = 2267.3 (row: batch 64, prompt 512); its goodput = 755.7
+B3.8 report's linear-scaling claim: batch 48 'should give ~3200'; logged batch 48 long = 1298.5 reported, 162.3 goodput
+
+======================================================================
+B4  Confirming counter: preemptions
+======================================================================
+B4.1 capacity from B1 = 25.7151 -> 25 sequences of 4096 tokens
+     batch 16: predicted preempted_seqs = max(0, 16 - 25) =  0   logged = 0
+     batch 24: predicted preempted_seqs = max(0, 24 - 25) =  0   logged = 0
+     batch 25: predicted preempted_seqs = max(0, 25 - 25) =  0   logged = not run
+     batch 26: predicted preempted_seqs = max(0, 26 - 25) =  1   logged = not run
+     batch 28: predicted preempted_seqs = max(0, 28 - 25) =  3   logged = not run
+     batch 32: predicted preempted_seqs = max(0, 32 - 25) =  7   logged = 7
+     batch 48: predicted preempted_seqs = max(0, 48 - 25) = 23   logged = 23
