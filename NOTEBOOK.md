@@ -576,3 +576,150 @@ The license is recorded in `partA/corpus/LICENSE_NOTE.md` and `partA/CORPUS.md`.
   (16100–16938 vs eng 21901). I am not interpreting these ratios until the corrected comparison (total tokens on the same sentences) is run, which is a later step.
 
 **Next step:** Not started (Step 6 not begun). Waiting for review of `partA/CORPUS.md` (DRAFT).
+
+## 2026-12-15 13:15 IST — Experiment 10: A2 flaw table on FLORES + corrected multi-tokenizer analysis (Step 6) (measured at 13:13–13:14 IST)
+
+### 10a. Flaw table (a)–(f) on FLORES-200 devtest, gpt2
+
+**Hypothesis:** The toy sample (10 lines, 1 double-space line per file) understated (a), because Kannada has 213 double-space lines.
+The other effects may also differ in size now that the text is bigger and genuinely parallel.
+
+**Command:** `.venv/Scripts/python -B partA/audit_flores.py > partA/audit_flores_results.md`
+Each change is made alone against the original method (strip+NFC, lowercase, split(" "), per-line average, code points, seed).
+Full-precision values are in the results file.
+
+**Result: % change in the ratio to English (tok/word), FLORES vs toy sample (toy had hin only):**
+
+| change | hin FLORES | kan | tam | tel | hin TOY (Exp. 4/5) | bigger or smaller than toy (hin) |
+|---|---|---|---|---|---|---|
+| (a) split() | +0.0226% | **+1.9914%** | +0.4985% | +1.2848% | +0.5941% | smaller for hin; kan/tel are far larger than anything on the toy sample |
+| (b) total/total | +0.1993% | −0.5008% | −0.1918% | +0.0301% | +0.3478% | smaller; the sign now differs by language |
+| (c) no .lower() | **+3.4457%** | +3.4447% | +3.4444% | +3.4211% | +2.9184% | **bigger** |
+| (d) no NFC | −0.1108% | +0.0109% | +0.0010% | +0.0029% | 0 (no change) | appeared (was exactly 0) |
+| (e) graphemes | 0 on tok/word | 0 | 0 | 0 | 0 | same: only tok/char moves |
+| (f) no seed | NO CHANGE | NO CHANGE | NO CHANGE | NO CHANGE | NO CHANGE | same: nothing |
+
+**(a) detail** (after the original strip+NFC+lowercase; "empty words" = extra words created by split(" ")):
+
+| lang | lines with a double space | words split(" ") | words split() | empty "words" | extra |
+|---|---|---|---|---|---|
+| eng | 0 | 21901 | 21901 | 0 | 0% (NO CHANGE) |
+| hin | 6 | 25649 | 25643 | 6 | 0.0234% |
+| kan | 208 | 16477 | 16100 | 377 | 2.3416% |
+| tam | 75 | 16875 | 16775 | 100 | 0.5961% |
+| tel | 136 | 17177 | 16938 | 239 | 1.4110% |
+
+(Kannada shows 208 here, not the 213 from Experiment 9, because `strip()` runs first. 5 lines had their double space only at the start or end.)
+
+**What it means:**
+- **(a) is a real bug, and on FLORES its size depends on the language.** For Kannada it inflates the word count by 2.34% and understates
+  kan tok/word by 1.99%. For Hindi it is now negligible (+0.02%).
+- **(c) is the largest effect and grew:** +3.4% on every Indic ratio. Lowercasing makes English 950 gpt2 tokens *more* expensive (27994 vs 27044),
+  so every ratio to English shrinks by about the same amount. It is a one-sided distortion.
+- **(d) NFC** is no longer zero, but it stays tiny (≤0.11%). It is a definition choice.
+- **(b)** is under 0.6% on the ratio, with mixed sign. It is a definition choice.
+- **(e)** never changes tok/word.
+- **(f)** does nothing.
+- **Surprise in (e):** English tok/char changed slightly (0.21405492896120265 → 0.21405652260381) even though the raw English text has code points = graphemes.
+  Cause, found by checking every line: eng line 943 starts with "İzmir". `.lower()` turns U+0130 (İ) into "i" + U+0307 COMBINING DOT ABOVE, which is 2 code points
+  but 1 grapheme. So lowercasing even changes the character count. Command:
+  ```
+  .venv/Scripts/python -B -c "import sys, unicodedata, regex; sys.stdout.reconfigure(encoding='utf-8'); L=open('partA/corpus/eng.txt',encoding='utf-8').read().split('\n')[:-1]; [print(i, len(l), len(p), len(regex.findall(r'\X',p)), l[:40]) for i,l in enumerate(L,1) for p in [unicodedata.normalize('NFC',l.strip()).lower()] if len(p)!=len(regex.findall(r'\X',p)) or len(l)!=len(l.lower())]"
+  ```
+  Output: `943 153 154 153 İzmir is the third largest ...`
+
+### 10b. Corrected analysis: 3 tokenizers × 5 languages
+
+**Hypothesis:** On a genuinely parallel corpus, total tokens for the same sentences (tokens per sentence) is the like-for-like cost comparison.
+Per-word, per-grapheme and per-byte ratios will disagree with it, in a predictable direction, because the denominators differ by script and morphology.
+Report claim 3 ("any tokenizer will struggle") will fail if a multilingual tokenizer has small ratios.
+
+**Command:** `.venv/Scripts/python -B partA/corrected_analysis.py > partA/corrected_analysis_results.md`
+- Method: text exactly as stored (no strip, no NFC, no lowercase); total tokens ÷ total units; HF add_special_tokens=False.
+- Units: words 21901/25643/16100/16775/16938, graphemes 131966/85977/90471/99724/76602, bytes 132096/337094/375480/421641/353711 (eng/hin/kan/tam/tel).
+- **cl100k_base downloaded and loaded fine** via tiktoken; no error, so it was not skipped. It is cached in tiktoken's cache directory, outside the repo.
+
+**Result: total tokens (eng / hin / kan / tam / tel):**
+- gpt2: 27044 / 200483 / 367504 / 420177 / 350797
+- xlm-roberta-base: 30661 / 38222 / 41482 / 41357 / 40377 (unk tokens: 0/0/0/0/**5** for tel)
+- cl100k_base: 27182 / 129364 / 240818 / 207772 / 225286
+
+**Ratio to English per denominator:**
+
+| tokenizer | lang | per sentence | per word | per grapheme | per byte |
+|---|---|---|---|---|---|
+| gpt2 | hin | 7.4132 | 6.3314 | 11.3785 | 2.9050 |
+| gpt2 | kan | 13.5891 | 18.4854 | 19.8218 | 4.7807 |
+| gpt2 | tam | 15.5368 | 20.2844 | 20.5600 | 4.8675 |
+| gpt2 | tel | 12.9713 | 16.7721 | 22.3464 | 4.8442 |
+| xlm-r | hin | 1.2466 | 1.0647 | 1.9134 | 0.4885 |
+| xlm-r | kan | 1.3529 | 1.8404 | 1.9734 | 0.4760 |
+| xlm-r | tam | 1.3488 | 1.7610 | 1.7849 | 0.4226 |
+| xlm-r | tel | 1.3169 | 1.7027 | 2.2687 | 0.4918 |
+| cl100k | hin | 4.7592 | 4.0647 | 7.3049 | 1.8650 |
+| cl100k | kan | 8.8595 | 12.0516 | 12.9229 | 3.1168 |
+| cl100k | tam | 7.6437 | 9.9795 | 10.1150 | 2.3947 |
+| cl100k | tel | 8.2881 | 10.7165 | 14.2782 | 3.0952 |
+
+**Uncertainty of the tokens-per-sentence ratio to English:**
+- Paired bootstrap: 1000 resamples, numpy default_rng(1337), the same 1000 index sets for every language and tokenizer. 95% = 2.5/97.5 percentiles.
+- Per-sentence ratio r_i = tokens_lang[i] / tokens_eng[i].
+
+| tokenizer | lang | point | 95% interval | per-sentence median | p10 | p90 |
+|---|---|---|---|---|---|---|
+| gpt2 | hin | 7.4132 | [7.3225, 7.5007] | 7.4000 | 5.7067 | 9.4329 |
+| gpt2 | kan | 13.5891 | [13.4296, 13.7469] | 13.5137 | 10.5320 | 17.3885 |
+| gpt2 | tam | 15.5368 | [15.3476, 15.7053] | 15.5969 | 12.1282 | 19.7950 |
+| gpt2 | tel | 12.9713 | [12.8090, 13.1296] | 12.9535 | 9.9571 | 16.8428 |
+| xlm-r | hin | 1.2466 | [1.2352, 1.2569] | 1.2500 | 1.0000 | 1.5000 |
+| xlm-r | kan | 1.3529 | [1.3376, 1.3664] | 1.3333 | 1.0625 | 1.6667 |
+| xlm-r | tam | 1.3488 | [1.3342, 1.3619] | 1.3470 | 1.0556 | 1.6667 |
+| xlm-r | tel | 1.3169 | [1.3027, 1.3319] | 1.3103 | 1.0000 | 1.6517 |
+| cl100k | hin | 4.7592 | [4.7053, 4.8124] | 4.7603 | 3.7500 | 5.9444 |
+| cl100k | kan | 8.8595 | [8.7535, 8.9631] | 8.8305 | 6.8575 | 11.4474 |
+| cl100k | tam | 7.6437 | [7.5570, 7.7266] | 7.6850 | 5.9451 | 9.6547 |
+| cl100k | tel | 8.2881 | [8.1868, 8.3948] | 8.2847 | 6.2869 | 10.7607 |
+
+**Sensitivity: collapse runs of 2+ `"` to one, tam/tel only, in memory** (60 tam lines with 157 quote chars removed; 68 tel lines with 335 removed; 0 eng lines affected):
+
+| tokenizer | tam tokens | tel tokens | tok/sentence ratio tam | tel |
+|---|---|---|---|---|
+| gpt2 | −17 (−0.0040%) | −75 (−0.0214%) | 15.5368 → 15.5362 | 12.9713 → 12.9686 |
+| xlm-r | −157 (−0.3796%) | −335 (−0.8297%) | 1.3488 → 1.3437 | 1.3169 → 1.3060 |
+| cl100k | −10 (−0.0048%) | −47 (−0.0209%) | 7.6437 → 7.6434 | 8.2881 → 8.2863 |
+
+**What it means, in plain language:**
+- **The tokenizer dominates everything else.** For the same 1012 sentences, Hindi costs 7.41× English with gpt2, 4.76× with cl100k_base
+  and 1.25× with XLM-R. Tamil costs 15.54×, 7.64× and 1.35×. Report claim 3 ("any tokenizer will struggle … a property of the script") is contradicted
+  on a real parallel corpus. All three intervals are far apart.
+- **The report's 5.89× understated gpt2's real Hindi cost on parallel text: it is 7.41× [7.32, 7.50] per sentence.** Its two biggest causes:
+  - (c) lowercasing made English look more expensive;
+  - per-word counting: Hindi uses more words than English for the same content (25643 vs 21901), so dividing by words shrinks Hindi's ratio (6.33 per word vs 7.41 per sentence).
+  For the Dravidian languages it is the other way round: they use fewer words (agglutination), so per-word ratios *overstate* them (kan 18.49 per word vs 13.59 per sentence).
+  Per-byte ratios understate every Indic language, because those scripts use 3 bytes per code point.
+- **The intervals are narrow (about ±1.2%), but individual sentences vary a lot.** gpt2 Hindi runs from 5.71× (p10) to 9.43× (p90).
+  The *average* cost ratio is well determined on FLORES; the cost of any single request is not.
+- **The doubled-quote artifact does not matter for gpt2/cl100k (≤0.02%).** It matters slightly for XLM-R (tel −0.83%), and there the tokens removed
+  exactly equal the quote characters removed (157 and 335), consistent with XLM-R giving each `"` its own token. It shifts no conclusion.
+- **Surprise:** XLM-R uses *more* tokens than gpt2 for English (30661 vs 27044), so its small ratios come partly from a larger English denominator.
+  XLM-R also produced 5 unk tokens in Telugu (not investigated).
+
+**Which single number should drive routing and cost decisions, and why:**
+- The number is **the tokens-per-sentence ratio to English on parallel text (equivalently, total tokens for the same content), for the
+  tokenizer of the model you would actually serve, reported with its interval.**
+- **What the denominator holds constant:** the *meaning*. Every language encodes the same 1012 sentences, so the ratio answers "how many more tokens do I pay
+  to say the same thing?", which is what per-request cost and context usage depend on.
+- **Why not the others:**
+  - Words, graphemes and bytes are not the same amount of meaning across languages (25643 Hindi words vs 16100 Kannada words for identical content).
+    So per-unit ratios mix the tokenizer with the language's spelling and grammar, and they disagree with each other by up to 5× (gpt2 kan: 4.78 per byte vs 19.82 per grapheme).
+  - Per-unit fertility is still useful for *diagnosing* a tokenizer (e.g. per byte shows gpt2 barely merges Indic bytes: about 1 token per byte for kan/tam/tel),
+    but not for pricing.
+- **What this choice assumes:**
+  1. The translations are faithful and complete, so line i holds the same content. FLORES English is the *source* and the others are translations,
+     which can be more formal or longer or shorter than text people write natively. Example: tel row 1012 appears to drop a clause (Exp. 9, to verify).
+  2. FLORES-style Wikipedia-family text resembles production traffic. The bootstrap interval only covers sentence-sampling noise *within FLORES*;
+     it does not cover domain shift, code-mixing or romanized input.
+  3. Cost and latency scale with token count, with the same price per token regardless of language. Output length in each language also matters and was not measured.
+  4. The tokenizer measured is the one actually served. Only gpt2, xlm-roberta-base and cl100k_base were measured; XLM-R is an encoder, used here only as a tokenizer.
+
+**Next step:** Not started (Step 7 not begun). Waiting for review.
