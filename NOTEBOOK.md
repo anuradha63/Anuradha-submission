@@ -875,3 +875,30 @@ grep -n -E "Draft written by Claude Code|Please check every statement|DRAFT|\(to
 - Matches inside earlier NOTEBOOK.md and AI_USAGE.md entries were left unchanged (logs are append-only).
 - The three *(to verify)* markers inside CORPUS.md (lines 11, 89 and 118 after the edit) were **kept** for the user to decide on.
 - No numbers or results changed.
+
+## 2026-12-15 13:28 IST — Housekeeping: three *(to verify)* markers in CORPUS.md resolved (no experiment)
+
+At the user's request, all three remaining *(to verify)* markers in `partA/CORPUS.md` were resolved:
+1. **"built as an evaluation benchmark"** → now cites NLLB Team, "No Language Left Behind", arXiv:2207.04672, §4.1.1: Flores-200 is a many-to-many
+   multilingual benchmark of 3001 sentences sampled from English-language Wikimedia projects.
+2. **"professional human translators"** → now cites the same section: created with professional human translators and a separate group of independent
+   translation reviewers; translators are required to be native speakers of the target language.
+3. **Doubled quotes:** deleted my guess "This looks like a quoting artifact from how the files were produced". Kept the counts (60 tam, 68 tel lines)
+   and "not cleaned", and added the measured sensitivity table from Experiment 10 (largest effect: xlm-r tel −335 tokens, −0.8297%).
+
+**How 1 and 2 were checked against the paper.** The user supplied the citation, and I confirmed the wording in the paper text myself:
+- `https://arxiv.org/pdf/2207.04672` (latest arXiv version, fetched 2026-12-15) could not be read as text by the fetch tool. pdftoppm is not installed, and ar5iv only redirects to the abstract page.
+- I installed `pypdf` into the scratchpad (`pip install --target <scratchpad>/pylib pypdf`, **not** into the project venv; requirements.txt unchanged).
+- I extracted the text of PDF pages 11–40 and searched for "4.1.1", "3001" and "native speakers".
+
+Found on PDF pages 19–20, "4.1.1 Benchmark Creation for Low-Resource Languages":
+- "Flores-200 consists of 3001 sentences sampled from English-language Wikimedia projects for 204 total languages"
+- "Flores-200 is a many-to-many multilingual benchmark"
+- "Flores-200 is created with professional human translators … and a separate group of independent translation reviewers"
+- "Translators are required to be native speakers and educated in the target language"
+
+**Small note, not acted on:** the paper names the sources as Wikinews, **Wikijunior** and Wikivoyage. Our `metadata_devtest.tsv` hosts are en.wikinews.org,
+en.**wikibooks**.org and en.wikivoyage.org. These are consistent if the Wikibooks URLs are Wikijunior pages, since Wikijunior is hosted on Wikibooks;
+I did not check the 351 URLs individually.
+
+No numbers or results changed.

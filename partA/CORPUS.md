@@ -8,7 +8,8 @@
 The 10-line samples in `starter_kit/` were not parallel (NOTEBOOK Experiment 2), so their ratio mixed the language with *which sentences* were chosen.
 FLORES-200 fixes exactly that:
 - the same 1012 sentences exist in every language, so a token ratio compares the same content;
-- the sentences have documented sources (`metadata_devtest.tsv`), and the set was built as an evaluation benchmark *(to verify: from the NLLB paper, not these files)*;
+- the sentences have documented sources (`metadata_devtest.tsv`), and the set was built as an evaluation benchmark: Flores-200 is a many-to-many multilingual benchmark of 3001 sentences sampled from
+  English-language Wikimedia projects (NLLB Team, "No Language Left Behind", arXiv:2207.04672, §4.1.1);
 - it covers all four target languages in one release;
 - it ships as plain text under an open license (CC BY-SA 4.0), so it can be downloaded with the standard library
   (the `datasets`/pyarrow route is blocked on this machine) and committed here with its checksums.
@@ -86,7 +87,8 @@ en.wikibooks.org 351, en.wikinews.org 341, en.wikivoyage.org 320. Topics are mos
 science and entertainment (182 distinct topic labels).
 
 English is therefore the **source** language, and hin/kan/tam/tel are translations of it.
-That the translations were made by professional human translators comes from the NLLB paper, not from these files *(to verify)*.
+According to the NLLB paper (arXiv:2207.04672, §4.1.1), Flores-200 was created with professional human translators and a separate group of
+independent translation reviewers, and translators are required to be native speakers of the target language. This comes from the paper, not from these files.
 
 ## License
 
@@ -115,7 +117,15 @@ its own choices. Known properties of the raw text, measured, left as they are:
   - Kannada (7 lines): the length mark U+0CD5 is combined with the vowel sign before it into one character.
   - Tamil (2 lines) and Telugu (1 line) are also changed.
 - **Doubled quote marks** (`""`) appear in 60 Tamil and 68 Telugu lines and in no English line. Example, row 1 Telugu: `"""""""ఇప్పుడు ...`.
-  This looks like a quoting artifact from how the files were produced *(to verify)*. It was not cleaned.
+  It was not cleaned. Measured sensitivity (NOTEBOOK Experiment 10, `partA/corrected_analysis.py`), collapsing each run of 2+ `"` into one, in memory:
+
+  | tokenizer | tam tokens | tel tokens | tam ratio to eng | tel ratio to eng |
+  |---|---|---|---|---|
+  | gpt2 | −17 (−0.0040%) | −75 (−0.0214%) | 15.5368 → 15.5362 | 12.9713 → 12.9686 |
+  | cl100k_base | −10 (−0.0048%) | −47 (−0.0209%) | 7.6437 → 7.6434 | 8.2881 → 8.2863 |
+  | xlm-roberta-base | −157 (−0.3796%) | −335 (−0.8297%) | 1.3488 → 1.3437 | 1.3169 → 1.3060 |
+
+  No conclusion changes.
 - **Hindi sentence-final marks are mixed** (last character after `rstrip()`; sums to 1012):
   - `.` 663, `।` 302, `”` 18, `|` (ASCII pipe) 17, `,` 2
   - other 10: `!` 2, `?` 2, `ै` 2, `ं` 2, `ा` 1, `)` 1
