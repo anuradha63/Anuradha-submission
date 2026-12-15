@@ -1236,3 +1236,15 @@ The proposed sentence ("Only 3 of 10 English lines contain digits … don't matc
 - the digit-count command and its output.
 
 **Next step:** Not started.
+
+## 2026-12-15 15:26 IST — Housekeeping: A4 memo caveats merged into one paragraph (no experiment)
+
+At the user's request, only `partA/memo.md` §3 was edited. The "biggest" caveat and the two "Secondary caveats" bullets are now one paragraph, in the user's wording,
+leading with the untested FLM-4B tokenizer. The "Secondary caveats" subheading was removed.
+
+**Dropped from the memo in the merge** (still recorded elsewhere):
+- the `model_spec.md` citation for the 128k vocabulary;
+- "must be measured before deciding";
+- the note that the intervals cover only sentence-sampling noise (still in partA/CORPUS.md and Experiment 10).
+
+The memo is now 501 words (wc). No numbers changed.
