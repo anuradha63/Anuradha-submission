@@ -732,3 +732,23 @@ Report claim 3 ("any tokenizer will struggle") will fail if a multilingual token
 - Command: `.venv/Scripts/python -B -c "<regex parse of partA/corrected_analysis_results.md; see AI_USAGE>"`, which printed
   `max half-width %: (1.2873879417478074, 'tel') min: (0.9144874057436111, 'hin')` and `max spread: (4.613054087027247, 'hf', 'tel') gpt2 kan: 4.146212897692806`.
   (The label 'hf' is xlm-roberta-base. My parse split the name at the colon.)
+
+**[CORRECTION to the note above: the exact command, which I had only referenced]**
+```
+.venv/Scripts/python -B -c "
+import re
+t=open('partA/corrected_analysis_results.md',encoding='utf-8').read()
+w=[]
+for m in re.finditer(r'\| (\w+) \| ([\d.]+) \| \[([\d.]+), ([\d.]+)\]',t):
+    p,lo,hi=map(float,m.groups()[1:]); w.append((max((p-lo)/p,(hi-p)/p)*100,m.group(1)))
+print('max half-width %:', max(w), 'min:', min(w))
+sp=[]
+for sec in re.split(r'### ',t):
+    if 'per denominator' in sec:
+        tok=sec.split(':')[0]
+        for m in re.finditer(r'\| (hin|kan|tam|tel) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \|',sec):
+            v=list(map(float,m.groups()[1:])); sp.append((max(v)/min(v),tok,m.group(1)))
+print('max spread:', max(sp), 'gpt2 kan:', [s for s in sp if s[1]=='gpt2' and s[2]=='kan'])
+"
+```
+(stamped 2026-12-15 13:16 IST)
