@@ -752,3 +752,111 @@ print('max spread:', max(sp), 'gpt2 kan:', [s for s in sp if s[1]=='gpt2' and s[
 "
 ```
 (stamped 2026-12-15 13:16 IST)
+
+## 2026-12-15 13:23 IST — Experiment 11: CORPUS.md fixes, alignment check, XLM-R unknowns, whitespace sensitivity (measured at 13:20–13:21 IST)
+
+### 11a. Hindi sentence-final marks: complete count
+**Command:**
+```
+.venv/Scripts/python -B -c "import sys, collections; sys.stdout.reconfigure(encoding='utf-8'); L=open('partA/corpus/hin.txt',encoding='utf-8').read().split('\n')[:-1]; c=collections.Counter((l.rstrip()[-1:] or '<empty>') for l in L); top=c.most_common(5); print(len(L), top, 'other:', len(L)-sum(v for _,v in top), sorted(((repr(k),v) for k,v in c.items() if k not in dict(top)), key=lambda x:-x[1]))"
+```
+**Result:** 1012 lines:
+- top 5: `.` 663, `।` 302, `”` 18, `|` 17, `,` 2
+- **other 10:** `!` 2, `?` 2, `ै` 2, `ं` 2, `ा` 1, `)` 1
+- 663+302+18+17+2+10 = 1012.
+
+Experiment 9 and the CORPUS.md draft listed only the top 5 (summing to 1002); the CORPUS.md list is now complete.
+
+### 11b. Alignment check with digit strings
+**Hypothesis:** If the files are truly line-aligned, an English line containing numbers should contain the same numbers on the same line in every other language.
+A shifted alignment would show runs of consecutive mismatches.
+
+**Command:** `.venv/Scripts/python -B partA/check_alignment.py > partA/check_alignment_results.md`
+(\d runs; native digits mapped to ASCII digit by digit; multiset comparison, order ignored. A second, looser check compares individual digits, ignoring grouping.)
+
+**Result:** 196 of 1012 English lines contain digits.
+
+| lang | strict | looser (grouping ignored) |
+|---|---|---|
+| hin | 190/196 = 96.94% | 192/196 = 97.96% |
+| kan | 183/196 = 93.37% | 188/196 = 95.92% |
+| tam | 186/196 = 94.90% | 190/196 = 96.94% |
+| tel | 187/196 = 95.41% | 187/196 = 95.41% |
+| all four, strict | 167/196 = 85.20% | |
+
+38 strict mismatches in total (hin 6, kan 13, tam 10, tel 9), all listed with both lines in the results file. Mismatch line numbers:
+- hin: 103, 121, 545, 565, 813, 831
+- kan: 24, 102, 103, 118, 248, 266, 303, 323, 545, 565, 579, 736, 817
+- tam: 103, 119, 121, 405, 422, 521, 572, 579, 813, 925
+- tel: 178, 184, 256, 303, 327, 472, 545, 547, 786
+
+They are isolated, not consecutive runs. Inspected examples:
+- **hin 831:** "56-60 किमी" vs eng "56-64 km/h" (translation changed a number).
+- **tam 813:** "2012" vs eng "2021" (translation error).
+- **kan 102/103, tam 119/121/422, hin 103/121:** "1,000" written as "1000" (grouping), which the looser check accepts.
+- **tel 184 and 547:** extra "0"s in Telugu. See 11c.
+
+**What it means:** No evidence of misalignment. Every inspected mismatch is a correctly aligned line with a formatting, translation or character difference.
+The check says nothing about the 816 lines without digits.
+
+**Dead end in my first version:** strict-only matching flagged grouping differences as mismatches. I added the looser check so the two kinds can be told apart.
+Strict remains the headline number.
+
+### 11c. Surprise: Telugu uses DIGIT ZERO as a letter
+In tel line 184, words like `భూక౦ప౦` contain U+0C66 TELUGU DIGIT ZERO where the look-alike anusvara (U+0C02) is presumably meant.
+Counted by `partA/xlmr_unk_check.py`: **U+0C66 occurs 161 times in 31 lines; U+0C02 occurs 5322 times in 987 lines.** This is why several tel lines
+show extra "0" digits in 11b. It is left uncleaned (corpus kept as stored). The effect on token counts is not measured.
+
+### 11d. Which characters cause XLM-R's 5 unknown tokens in Telugu
+**Command:** `.venv/Scripts/python -B partA/xlmr_unk_check.py > partA/xlmr_unk_results.md` (fast tokenizer, character offsets)
+
+**Result:**
+- eng/hin/kan/tam: 0 unk.
+- **tel: 5 unk, all on line 855, all the same character: U+0C56 TELUGU AI LENGTH MARK**, in the words ఆల్పైన్, శైలి, స్కై, భూభాగంపై, బిరుసైన.
+
+Follow-up:
+```
+.venv/Scripts/python -B -c "import unicodedata; from transformers import AutoTokenizer; t=AutoTokenizer.from_pretrained('xlm-roberta-base'); s=open('partA/corpus/tel.txt',encoding='utf-8').read().split('\n')[854]; [print(n, len(ids:=t.encode(x,add_special_tokens=False)), ids.count(t.unk_token_id), x.count('\u0c56')) for n,x in (('as stored',s),('NFC',unicodedata.normalize('NFC',s)))]"
+```
+(I ran an equivalent multi-line version.) Output:
+- as stored: 63 tokens, 5 unk, 5 × U+0C56
+- after NFC: 58 tokens, 0 unk, 0 × U+0C56
+
+**What it means:** Line 855 writes the vowel sign ై as two code points (E + AI length mark) instead of the single composed U+0C48. NFC composes them, and XLM-R knows the
+composed form. This is the same single Telugu line Experiment 9 flagged as NFC-changed. Effect on the corpus total is 5 tokens out of 40377 (0.012%).
+
+### 11e. Whitespace trimming sensitivity
+**Command:** `.venv/Scripts/python -B partA/strip_sensitivity.py > partA/strip_sensitivity_results.md`
+(same method as corrected_analysis.py; only `strip()` toggled; lines changed by strip: eng 0, hin 18, kan 83, tam 0, tel 30)
+
+| tokenizer | hin | kan | tam | tel |
+|---|---|---|---|---|
+| gpt2 ratio as stored → stripped | 7.4132 → 7.4126 (−0.0080%) | 13.5891 → 13.5855 (−0.0269%) | 15.5368 → 15.5368 (0) | 12.9713 → 12.9701 (−0.0097%) |
+| cl100k_base | 4.7592 → 4.7586 (−0.0124%) | 8.8595 → 8.8567 (−0.0316%) | 7.6437 → 7.6437 (0) | 8.2881 → 8.2872 (−0.0102%) |
+| xlm-roberta-base | 1.2466 → 1.2466 (0) | 1.3529 → 1.3529 (0) | 1.3488 → 1.3488 (0) | 1.3169 → 1.3169 (0) |
+
+Token changes: gpt2 −16/−99/0/−34, cl100k −16/−76/0/−23, xlm-r 0 everywhere. English is unchanged (0 lines affected).
+
+**What it means:**
+- Trimming whitespace does not matter: at most −0.0316% on any ratio.
+- XLM-R gives identical token counts with or without trimming, presumably because its own normalizer already drops edge whitespace (not verified).
+- The "text exactly as stored" choice from Experiment 10 is therefore not driving any result.
+
+### 11f. CORPUS.md edits (draft still marked DRAFT)
+- **Removed:** the "Translation completeness varies" bullet and the Telugu row 1012 example.
+- **Added:**
+  - "Why FLORES" section;
+  - alignment-check section with the table above;
+  - complete Hindi ending counts with command;
+  - Telugu digit-zero and line-855 notes;
+  - "Languages not covered: Bengali, Marathi, Malayalam";
+  - sampling-uncertainty paragraph (0.91%–1.29%, sentence sampling only).
+- **Softened:** the last sentence about denominators (now "seems the most directly relevant of the measures we tried … still only an estimate … assumes faithful translations").
+- **While editing:** I marked "built as an evaluation benchmark" *(to verify)*, and changed my own new wording "likely larger" to "may be larger" because it was not measured.
+
+**Withdrawn claim:** "row 1012 Telugu appears to translate only the first clause" (Experiment 9, and assumption 1 in Experiment 10) was my unverified reading.
+It is withdrawn and removed from CORPUS.md at the user's request. The original notebook text is left as it was.
+
+**Next step:** Not started (Step 7 not begun). Waiting for review.
+
+**[2026-12-15 13:23 IST] Update to 11d:** the logged one-liner was re-run and prints `as stored 63 5 5` / `NFC 58 0 0`, matching the result above.
