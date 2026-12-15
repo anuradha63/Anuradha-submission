@@ -453,3 +453,126 @@ character (e.g. a space) with a byte fragment. "Not complete text" (32) is the c
 **Next step:** Not started (Step 5 not begun). Waiting for review.
 
 **[CORRECTION to Experiment 8 timestamp] Measurements taken ~00:25 IST; entry written and committed at 00:37 IST.**
+
+## 2026-12-15 13:00 IST — Experiment 9: build the FLORES-200 devtest eval corpus (Step 5) (measured at 12:57–12:59 IST)
+
+**Goal / hypothesis:** Replace the 10-line non-parallel samples with a real parallel corpus: FLORES-200 devtest, 1012 sentences each for
+eng_Latn, hin_Deva, kan_Knda, tam_Taml and tel_Telu. Use the plain-text tarball and the standard library only (the `datasets`, pyarrow and parquet route
+is blocked on this machine). Expectation: 5 files × 1012 aligned, non-empty lines.
+
+### 9a. Download and extract
+**Command:** `.venv/Scripts/python -B partA/prep_corpus.py`
+
+**First run — dead end (my mistake):** the download worked (`HTTP 200, Content-Length: 25585843`, 25,585,843 bytes, tarball SHA-256
+`b8b0b76783024b85797e5cc75064eb83fc5288b41e9654dabc7be6ae944011f6`), but extraction failed:
+```
+ERROR: not found in tarball: ['flores200_dataset/devtest/eng_Latn.devtest', ...]
+```
+I had guessed the member paths. Listing the tarball showed 414 members, all starting with `./`
+(e.g. `./flores200_dataset/devtest/eng_Latn.devtest`). I fixed the path prefix in `prep_corpus.py` and re-ran. The source did not change.
+Listing command:
+```
+.venv/Scripts/python -B -c "import tarfile; t=tarfile.open('downloads/flores200_dataset.tar.gz','r:gz'); n=t.getnames(); print(len(n), n[:8], [x for x in n if 'eng_Latn' in x])"
+```
+
+**Second run result:** the 5 files were written byte-for-byte (SHA-256 of each written file equals its tarball member):
+
+| file | bytes | SHA-256 |
+|---|---|---|
+| partA/corpus/eng.txt | 133108 | 612e9fbe87997617c0fa8fa8929654a4f49b728d96738112c2b86ef6a1d78d88 |
+| partA/corpus/hin.txt | 338106 | 5f5fd39acadca29fb044a0398e81869e48f37de979df086f2fad4a7d1fd2d015 |
+| partA/corpus/kan.txt | 376492 | 58e8ed5ef79cfd9994e7d4010d22b5ce72c3559f0c8e988fbde11fa58a720cd8 |
+| partA/corpus/tam.txt | 422653 | a18b26bf278e458f085c70173d6789d6108cb2e3346c81a1bd0f8aceb4ea30e4 |
+| partA/corpus/tel.txt | 354723 | 2dc641b4fb69347efe4b0c0f2063372c643f20c664b41a1f4421b69ba2a06420 |
+
+### 9b. Parallelism check (same command)
+- Every file: **1012 lines, 0 empty/blank lines**, trailing newline, 0 `\r` bytes, no BOM. Status OK for all 5.
+- The tarball README says: "dev/ and devtest/ contains the sentences in same order for each language."
+- 3 example rows (1, 506, 1012) are printed in full by the script. Row 506: eng "Feral children may have experienced severe child abuse or trauma
+  before being abandoned or running away." and the hin/kan/tam/tel lines in the same position all contain the corresponding content
+  (e.g. hin "… गंभीर बाल दुर्व्यवहार या आघात …"). **The alignment is real, unlike the 10-line samples.**
+- **Surprises in the example rows:**
+  - Row 1 Tamil/Telugu start with runs of quotes (`"""`, `"""""""`).
+  - Row 506 Hindi ends with an ASCII `|`, not `।`.
+  - Row 1012 Telugu appears to translate only the first clause (my reading; to verify).
+
+### 9c. Per-language stats + quirks
+**Command:** `.venv/Scripts/python -B partA/corpus_stats.py > partA/corpus_stats_results.md`
+(Full output is in that file. Stats are on lines exactly as stored.)
+
+| lang | sentences | words (split()) | graphemes | UTF-8 bytes | double-space lines | NFC-changed lines |
+|---|---|---|---|---|---|---|
+| eng | 1012 | 21901 | 131966 | 132096 | 0 | 0 |
+| hin | 1012 | 25643 | 85977 | 337094 | 6 | 93 |
+| kan | 1012 | 16100 | 90471 | 375480 | 213 | 7 |
+| tam | 1012 | 16775 | 99724 | 421641 | 75 | 2 |
+| tel | 1012 | 16938 | 76602 | 353711 | 136 | 1 |
+
+Extra columns from the same run:
+- leading/trailing whitespace lines: eng 0, hin 18, kan 83, tam 0, tel 30
+- lines with uppercase: eng 1012, hin 38, kan 66, tam 66, tel 141
+- lines containing `""`: eng 0, hin 0, kan 0, tam 60, tel 68
+
+**What NFC changes** (same run):
+- **hin:** U+095C DDDHA (47 lines), U+095B ZA (37), U+095E FA (12), U+095D RHA (9), U+0959 KHHA (2).
+  These are precomposed nukta letters that NFC splits into base letter + nukta.
+- **kan:** U+0CD5 LENGTH MARK (6 lines) and U+0CC2 (1).
+- **tel:** U+0C56 AI LENGTH MARK (1 line).
+- **eng, tam:** none listed. Note that tam shows 2 NFC-changed lines but no code point that disappears completely, so its change is a reordering
+  or composition that keeps the same set of code points. Not investigated further.
+
+**Hindi sentence-final characters** (after rstrip): `.` 663, `।` 302, `”` 18, `|` 17, `,` 2. Command:
+```
+.venv/Scripts/python -B -c "import sys, collections; sys.stdout.reconfigure(encoding='utf-8'); L=open('partA/corpus/hin.txt',encoding='utf-8').read().split('\n')[:-1]; print(collections.Counter((l.rstrip()[-1:] or '<empty>') for l in L).most_common(5))"
+```
+(I ran the same count for all 5 languages in one loop. The last character is `"` for eng 23, kan 6, tam 60, tel 68 lines.)
+
+**Domain** (from `metadata_devtest.tsv` in the tarball): all 1012 rows come from en.wikibooks.org 351, en.wikinews.org 341 and en.wikivoyage.org 320,
+281 distinct articles. English is the source language.
+```
+.venv/Scripts/python -B -c "import tarfile, collections, urllib.parse; t=tarfile.open('downloads/flores200_dataset.tar.gz','r:gz'); m=t.extractfile('./flores200_dataset/metadata_devtest.tsv').read().decode('utf-8').splitlines()[1:]; print(len(m), collections.Counter(urllib.parse.urlparse(l.split('\t')[0]).netloc for l in m).most_common())"
+```
+
+**License:** the tarball README does not mention one. Checked online on 2026-12-15:
+- The `facebookresearch/flores` root README "Licenses" section says "FLORES-200: CC-BY-SA 4.0".
+- The repo root contains `LICENSE_CC-BY-SA`. The GitHub API reports the license as "Other"/NOASSERTION, because the repo has several license files.
+- The flores200 sub-README states no license but notes the repo "is no longer being updated" (newer: openlanguagedata/flores).
+
+The license is recorded in `partA/corpus/LICENSE_NOTE.md` and `partA/CORPUS.md`.
+
+### 9d. Re-test of the "does nothing" claims, (d) NFC and (c) lowercasing, on this corpus
+**Command:** same `corpus_stats.py` run, using the gpt2 tokenizer and the original measurement otherwise
+(lowercase, split(" "), per-line average, code-point chars, NFC on).
+
+| config | eng tok/word | hin tok/word | kan tok/word | tam tok/word | tel tok/word |
+|---|---|---|---|---|---|
+| baseline | 1.2873650861783383 | 7.865102262246349 | 22.569814271755327 | 25.12700532444815 | 20.56561213365397 |
+| (c) no .lower() | 1.2444278318059754 | 7.864744848400067 | 22.568569626947852 | 25.125554610684553 | 20.559786102325468 |
+| (d) no NFC | 1.2873650861783383 (same) | 7.856388053004132 | 22.57227476892406 | 25.127267562210385 | 20.566205019029464 |
+
+| config | total tokens eng / hin / kan / tam / tel |
+|---|---|
+| baseline | 27994 / 200696 / 367388 / 420194 / 350848 |
+| (c) no .lower() | 27044 (−950) / 200688 (−8) / 367366 (−22) / 420171 (−23) / 350748 (−100) |
+| (d) no NFC | 27994 (0) / 200475 (−221) / 367427 (+39) / 420200 (+6) / 350863 (+15) |
+
+÷eng tok/word ratios:
+- **baseline:** hin 6.1095, kan 17.5318, tam 19.5182, tel 15.9750
+- **(c):** hin 6.3200, kan 18.1357, tam 20.1904, tel 16.5215
+- **(d):** hin 6.1027, kan 17.5337, tam 19.5184, tel 15.9754
+
+**What it means:**
+- **(d) NFC: the earlier "does nothing" was specific to the 10-line sample. On FLORES it changes the numbers.**
+  - It is identical only for English.
+  - For Hindi, NFC *adds* 221 gpt2 tokens: decomposing ड़ etc. into base + nukta gives more byte-level pieces. Removing NFC lowers Hindi tok/word by 0.008714.
+  - For kan/tam/tel, NFC *removes* a few tokens (+39/+6/+15 tokens when it is removed).
+  - Every effect is ≤0.11% of each language's total tokens (221 / 200696 = 0.11%), and the hin÷eng ratio moves 6.1095 → 6.1027.
+  - It is real but tiny. Keeping or dropping NFC is a definition choice (which form does real traffic arrive in?), not a bug. I have not measured which form production text uses.
+- **(c) lowercasing:**
+  - Still mainly an English effect: −950 tokens when lowercasing is removed (−3.4% of 27994).
+  - The Indic files contain some Latin-script text (38–141 lines with uppercase), so lowercasing now also changes them slightly (−8 to −100 tokens).
+  - The one-sided effect on the ratios remains: hin÷eng 6.1095 → 6.3200, and similar for the others.
+- **Not a conclusion yet:** the per-word ratios for kan/tam/tel (16–20×) are partly a denominator effect. These languages have far fewer words for the same content
+  (16100–16938 vs eng 21901). I am not interpreting these ratios until the corrected comparison (total tokens on the same sentences) is run, which is a later step.
+
+**Next step:** Not started (Step 6 not begun). Waiting for review of `partA/CORPUS.md` (DRAFT).

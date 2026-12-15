@@ -1,0 +1,3 @@
+# Keep the FLORES corpus files byte-identical to the source (no CRLF conversion on Windows),
+# so the SHA-256 checksums in partA/CORPUS.md stay valid after a fresh checkout.
+partA/corpus/*.txt -text
