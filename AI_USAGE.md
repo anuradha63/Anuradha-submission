@@ -38,3 +38,4 @@
 
   **My own fix:** reworded loose comparisons to the sampling interval. starter_kit/ was not modified.
 - 2026-12-15 13:37 IST — memo.md: replaced the two DECISION placeholders with the user's routing recommendation and monitoring threshold (the user's wording, entered verbatim) and removed all "DECISION:" markers. These are the user's decisions; Claude Code only inserted the text. I flagged, without changing it, that "±1–2%" is looser than the measured ±0.91–1.29%.
+  **[2026-12-15 13:37 IST] My mistake:** I logged the memo word count (494) before measuring it; `wc -w` gives 526. Corrected in NOTEBOOK with an appended note.

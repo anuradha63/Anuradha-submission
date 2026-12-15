@@ -954,3 +954,5 @@ At the user's request, the two DECISION placeholders in `partA/memo.md` were rep
 - The served FLM-4B tokenizer is still unmeasured (memo caveat 1).
 
 The memo is 494 words. No numbers or results changed.
+
+**[2026-12-15 13:37 IST CORRECTION to the entry above]** "The memo is 494 words" was written before measuring. `wc -w partA/memo.md` prints **526**. That is still about one page.
