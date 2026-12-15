@@ -87,12 +87,16 @@ for this much text"). The macro average answers a different question ("the typic
 **Category:** code bug (one-sided)
 
 **What's wrong.** Every line is lowercased "so casing doesn't add noise". Hindi, Kannada, Tamil and Telugu scripts have no case, so in practice only English
-text changes. In gpt2's vocabulary, capitalized forms are often single tokens while lowercase forms split:
+text changes. In these examples, capitalized forms are single tokens in gpt2's vocabulary while the lowercase forms split:
 - `NASA` → `n` + `asa`
 - ` Thursday` → ` th` + `ursday`
 - ` GPU` → ` g` + `pu`
 
-(NOTEBOOK Experiment 8b.) Lowercasing therefore **adds tokens to the English denominator** (FLORES English: 27044 tokens as written, 27994 lowercased, +950).
+These come from toy English lines 2, 6 and 10 (NOTEBOOK Experiment 8b):
+`.venv/Scripts/python -B -c "import tiktoken; e=tiktoken.get_encoding('gpt2'); L=open('starter_kit/corpus_sample/eng_sample.txt',encoding='utf-8').read().splitlines(); [print(n, [e.decode([t]) for t in e.encode(L[n-1])], [e.decode([t]) for t in e.encode(L[n-1].lower())]) for n in (2,6,10)]"`
+
+Lowercasing therefore **adds tokens to the English denominator** (FLORES English: 27044 tokens as written, 27994 lowercased, +950;
+source: `.venv/Scripts/python partA/corpus_stats.py`, re-test table, eng rows "(c) remove .lower()" and "baseline").
 That makes every ratio to English **smaller**. Real traffic is not lowercased.
 
 **Reproduce:** `.venv/Scripts/python partA/audit_summary.py --finding c`
@@ -121,7 +125,7 @@ not noise. For scale, it is larger than the ±0.91–1.29% sampling intervals on
 **Category:** harmless-but-suspicious
 
 **What's wrong (and not wrong).** Every line is NFC-normalized "just in case". On the toy sample this does nothing: 0 lines change.
-On FLORES it changes 93 Hindi lines:
+On FLORES it changes 93 Hindi lines (source: `.venv/Scripts/python partA/corpus_stats.py`, column "NFC-changed lines", plus its "What NFC changes" list):
 - NFC **splits** precomposed nukta letters such as ड़ (U+095C) into base letter + nukta, which gives gpt2 more pieces;
 - it changes a few Kannada, Tamil and Telugu lines in the other direction.
 
@@ -153,7 +157,14 @@ tokenizer health checks, because NFC removes every unknown token XLM-R produces.
 
 **What's wrong.** "Characters" are counted with `len()`, which counts Unicode **code points**. In English one letter is one code point. In Indic scripts one
 visible character (grapheme) is often several code points: consonant + vowel sign, or a conjunct joined by a virama. On the toy Hindi file, 290 code points
-are only 188 graphemes: 290 − 95 combining marks − 7 conjuncts = 188 (NOTEBOOK Experiment 8a). Using code points makes Indic text look "longer",
+are only 188 graphemes: 290 − 95 combining marks − 7 conjuncts = 188 (NOTEBOOK Experiment 8a).
+- The 290 and 188 totals are printed by `.venv/Scripts/python partA/tokenizer_compare.py` (corpus size table).
+- The 95/7 breakdown is not printed by any partA script; it came from this one-line command, which counts Unicode categories Mn+Mc and
+  extended grapheme clusters (UAX #29, regex `\X`):
+  `.venv/Scripts/python -B -c "import sys,unicodedata,regex; sys.stdout.reconfigure(encoding='utf-8'); L=[unicodedata.normalize('NFC',l.strip()) for l in open('starter_kit/corpus_sample/hin_sample.txt',encoding='utf-8') if l.strip()]; s=''.join(L); m=sum(unicodedata.category(c) in ('Mn','Mc') for c in s); g=[x for l in L for x in regex.findall(r'\X',l)]; c=[x for x in g if sum(unicodedata.category(ch)=='Lo' for ch in x)>1]; print(len(s), m, len(s)-m, len(c), len(g), c)"`
+  It prints `290 95 195 7 188 [...]`.
+
+Using code points makes Indic text look "longer",
 and so tokens per character look smaller.
 
 **Reproduce:** `.venv/Scripts/python partA/audit_summary.py --finding e`
@@ -202,7 +213,7 @@ an unstated definition. The report's "7.0× per character confirms 5.89× per wo
 - 4 more sentences have a counterpart on a *different* line;
 - the other lines have no counterpart at all.
 
-So about 5 of 10 lines have a rough counterpart (NOTEBOOK Experiment 2). The English side also has acronyms and technical words (NASA, ISRO, GPU) that the
+So about 5 of 10 lines have a rough counterpart (NOTEBOOK Experiment 2). (Manual inspection; see starter_kit/corpus_sample/eng_sample.txt and hin_sample.txt.) The English side also has acronyms and technical words (NASA, ISRO, GPU) that the
 Hindi side lacks. The ratio therefore mixes **which sentences were chosen** with **which language they are in**. The report never says the files are parallel;
 it is implied by the comparison.
 
@@ -244,7 +255,7 @@ gives very different costs for the same Hindi text.
 **Why the delta matters.** The same Hindi sentences cost 7.41× English with gpt2 but 1.25× with XLM-R, and the intervals don't come close to overlapping.
 If the script were the cause, the tokenizers would agree.
 
-There is a partial truth in the claim: Indic text does take more bytes (Hindi 2.63 UTF-8 bytes per code point vs 1.00 for English; NOTEBOOK Experiment 7),
+There is a partial truth in the claim: Indic text does take more bytes (Hindi 2.63 UTF-8 bytes per code point vs 1.00 for English, on the toy sample; source: `.venv/Scripts/python partA/tokenizer_compare.py`, corpus size table; NOTEBOOK Experiment 7),
 which hurts byte-level tokenizers like gpt2. But even counted per byte, gpt2 spends 2.91× more tokens on Hindi than on English, while XLM-R spends 0.49× (Experiment 10).
 The extra bytes are not destiny; vocabulary coverage decides the cost.
 

@@ -136,6 +136,24 @@ def main():
         e_q = sum(bool(QUOTE_RUN.search(s)) for s in text["eng"])
         print(f"\n(English lines containing a run of 2+ '\"': {e_q}, so English is unchanged by this cleaning.)")
 
+    # A3 answer: printed here so this results file stays an exact copy of the script's output.
+    def sent_ratio(spec, lang):
+        T = per_sent[spec]
+        return T[lang].sum() / T["eng"].sum()
+
+    print("\n## Which single number drives routing and cost\n")
+    print("**The tokens-per-parallel-sentence ratio to English, computed with the tokenizer of the model actually served,** "
+          "is the single number that should drive routing and cost decisions.")
+    print("- It holds meaning constant: every language encodes the same 1012 FLORES sentences, so the ratio compares the same content, "
+          "unlike per-word, per-grapheme or per-byte ratios, whose units differ across scripts and grammars.")
+    print("- It is directly how many times more tokens, and so cost and context, a request in language X uses than the same request in English.")
+    print("- It absorbs script effects (bytes, graphemes) and tokenizer effects (vocabulary coverage) into one comparable figure.")
+    if "gpt2" in per_sent and "hf:xlm-roberta-base" in per_sent:
+        print(f"\nSee the 'per sentence' column and the bootstrap table for each tokenizer above. For example, Hindi is "
+              f"{sent_ratio('gpt2', 'hin'):.4f}x English with gpt2 but {sent_ratio('hf:xlm-roberta-base', 'hin'):.4f}x with "
+              f"xlm-roberta-base for the same sentences. The served model's own tokenizer (FLM-4B) was not measured, "
+              f"so its value must be computed the same way before deciding.")
+
 
 if __name__ == "__main__":
     main()

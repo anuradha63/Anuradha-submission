@@ -31,11 +31,13 @@ current model if cl100k_base is the served tokenizer (4.76×); if GPT-2-class to
 
 ## 3. Biggest caveat
 
-1. **The tokenizer we actually serve was not tested.** FLM-4B-Instruct uses a 128k vocabulary (`starter_kit/bench/model_spec.md`). Its ratios could sit anywhere in
-   the measured range; they must be measured before deciding.
-2. **FLORES is Wikimedia text, not production traffic.** Chat, code-mixed (Hinglish) or romanized input may tokenize differently. The intervals above cover only
-   sentence-sampling noise, not this difference.
-3. **Only input tokens were measured.** Output token counts by language, which also drive cost and latency, are unmeasured.
+**The biggest: the tokenizer we actually serve was not tested.** FLM-4B-Instruct uses a 128k vocabulary (`starter_kit/bench/model_spec.md`). Its ratios could sit anywhere in
+the measured range; they must be measured before deciding.
+
+Secondary caveats:
+- **FLORES is Wikimedia text, not production traffic.** Chat, code-mixed (Hinglish) or romanized input may tokenize differently. The intervals above cover only
+  sentence-sampling noise, not this difference.
+- **Only input tokens were measured.** Output token counts by language, which also drive cost and latency, are unmeasured.
 
 ## 4. One production metric to monitor
 

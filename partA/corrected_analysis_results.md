@@ -126,3 +126,12 @@ Paired bootstrap, 1000 resamples, seed 1337; per-sentence ratio = tokens_lang[i]
 | tel | 68 | 335 | 225286 | 225239 | -47 | -0.0209% | 8.2881 -> 8.2863 |
 
 (English lines containing a run of 2+ '"': 0, so English is unchanged by this cleaning.)
+
+## Which single number drives routing and cost
+
+**The tokens-per-parallel-sentence ratio to English, computed with the tokenizer of the model actually served,** is the single number that should drive routing and cost decisions.
+- It holds meaning constant: every language encodes the same 1012 FLORES sentences, so the ratio compares the same content, unlike per-word, per-grapheme or per-byte ratios, whose units differ across scripts and grammars.
+- It is directly how many times more tokens, and so cost and context, a request in language X uses than the same request in English.
+- It absorbs script effects (bytes, graphemes) and tokenizer effects (vocabulary coverage) into one comparable figure.
+
+See the 'per sentence' column and the bootstrap table for each tokenizer above. For example, Hindi is 7.4132x English with gpt2 but 1.2466x with xlm-roberta-base for the same sentences. The served model's own tokenizer (FLM-4B) was not measured, so its value must be computed the same way before deciding.

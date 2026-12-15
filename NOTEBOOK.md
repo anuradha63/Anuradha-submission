@@ -1118,3 +1118,25 @@ At the user's request, only that list in `partA/EXPLAINER.md` was edited (one di
 - **Added genuine gaps:** FLM-4B tokenizer untested; output-token fertility unmeasured; Bengali/Marathi/Malayalam not in the corpus.
 
 The list is not empty, so the heading was kept.
+
+## 2026-12-15 14:46 IST — Housekeeping: three review gaps fixed (A3 answer, B3 "should have said", AUDIT sources) + two wording tightenings (checks run at 14:45 IST)
+
+Gaps found in the final requirement review, fixed at the user's request:
+1. **A3: the single decision number now appears in partA/.**
+   - `partA/corrected_analysis.py` now prints a final section "## Which single number drives routing and cost", and `partA/corrected_analysis_results.md` was regenerated with
+     `.venv/Scripts/python -B partA/corrected_analysis.py > partA/corrected_analysis_results.md` (exit 0).
+   - `git diff` shows **9 lines added and 0 changed**, so every earlier number is identical.
+   - The example values in that section are computed, not typed: Hindi 7.4132× (gpt2) vs 1.2466× (xlm-r).
+   - I put the text in the script rather than hand-editing the generated file, so re-running the script still reproduces the file exactly.
+2. **B3:** added the user's "The report should have said …" sentence (200.9 generated tok/s vs 1607 combined at batch 24) to `partB/serving_analysis.md`, after the list of what the report gets wrong.
+3. **AUDIT.md sources for five supporting claims:**
+   - **27044/27994:** cited `partA/corpus_stats.py`. The NASA/Thursday/GPU split examples come from the **toy** sample, not FLORES or corpus_stats, so I inlined the Experiment 8b one-liner. Re-run: same splits.
+   - **93 Hindi lines:** cited `partA/corpus_stats.py`.
+   - **290 → 188:** the totals are printed by `partA/tokenizer_compare.py`. The 95/7 breakdown is printed by no partA script, so I inlined the Experiment 8a one-liner and cited UAX #29 extended grapheme clusters.
+     Re-run: `290 95 195 7 188`. The user's draft wording said "computed manually"; it was actually a command, so I cited the command instead.
+   - **"About 5 of 10 lines":** marked as manual inspection of the two sample files.
+   - **2.63 bytes per code point:** cited `partA/tokenizer_compare.py` and noted that it is the toy sample.
+4. **Tightening:**
+   - AUDIT.md: "capitalized forms are often single tokens" became "in these examples, capitalized forms are single tokens".
+   - A4 memo: the first caveat is labelled "The biggest:" and the other two are "Secondary caveats". The memo is now 530 words.
+No measured number changed.

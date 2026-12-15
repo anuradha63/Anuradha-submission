@@ -118,6 +118,9 @@ Only 12.5% of the counted tokens are generated in the long workload (512 / 4096)
 3. **"Scale linearly with batch size, so batch 48 should give ~3200 tok/s."** Measured batch 48 (long) gives 1298.5 counted and 162.3 generated tok/s [B3.8].
    Throughput falls past batch 24 because of KV exhaustion (B2), so it does not scale linearly.
 
+**The report should have said:** at batch 24 with 4096-token sequences, the system generates 200.9 tokens per second of new text, while processing a combined
+prompt-plus-generation stream of 1607 tokens per second. The generation throughput, not the combined throughput, is the number that matters for user-facing latency and capacity planning.
+
 ---
 
 ## B4: One counter to confirm B2

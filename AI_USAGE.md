@@ -72,3 +72,8 @@ Source checks performed by Claude Code at the human's direction: FLORES license 
 
 Claude Code wrote all scripts and first drafts. The human reviewed outputs, made routing/threshold/metric decisions, and verified claims against sources. All dead ends and self-corrections are logged in NOTEBOOK.md.
 - 2026-12-15 13:56 IST — partA/EXPLAINER.md: at the user's request, updated only the "What we have NOT shown" list. Claude Code sorted each item into done or still open and added the genuine gaps the user named, plus Bengali/Marathi/Malayalam. The human specified the criteria.
+- 2026-12-15 14:46 IST — Fixed the three gaps from the final review at the user's request, plus two wording tightenings. The human chose the fixes and the wording. Claude Code checked each cited source before citing it and corrected two of the planned citations:
+  1. The NASA token examples come from a toy-sample one-liner, not corpus_stats.py.
+  2. The 290 − 95 − 7 = 188 breakdown came from a command, not a manual calculation.
+
+  I put the A3 text into corrected_analysis.py's output rather than hand-editing the generated results file, to keep the file reproducible.
