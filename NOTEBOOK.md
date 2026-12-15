@@ -1040,3 +1040,15 @@ and a day-1 experiment, in ≤1 page. The PDF also states that fabricated eviden
 - The base model's ability in these languages is untested; day 1 is designed to check it.
 
 **Next step:** Not started. The DECISION items in partC/memo.md await the user's review.
+
+## 2026-12-15 13:51 IST — Housekeeping: DECISION markers removed from partC/memo.md after user review (no experiment)
+
+The user approved the memo's choices. All 5 "DECISION" markers were removed and the recommendations kept word for word:
+1. the "no rude slang" register rule;
+2. prompt-engineering as the day-1 baseline;
+3. reject the rewriter;
+4. 70% at n=50;
+5. phased rollout (its label is now "Mitigation, phased rollout").
+
+**Conservative-choice rule:** none of the 5 markers offered two alternatives; each stated a single choice. Marker 2 describes a sequence (prompt-only first, then SFT if it fails),
+not a choice between two options, so nothing had to be picked. No numbers changed.

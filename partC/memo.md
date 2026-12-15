@@ -4,7 +4,7 @@ Numbers: `python partC/estimates.py` (output in `partC/estimates_output.txt`). I
 
 ## Assumptions
 - **Base model:** FLM-4B already writes these languages but defaults to a formal register. This is a style problem, not missing language ability. *(Untested; day 1 checks it.)*
-- **"Casual":** native script with natural English loanwords ("meeting cancel ho gayi"); Romanized input is answered in Roman script. DECISION: no slang the reviewer flags as rude.
+- **"Casual":** native script with natural English loanwords ("meeting cancel ho gayi"); Romanized input is answered in Roman script. No slang the reviewer flags as rude.
 - **Traffic:** Hindi is the largest share (no data); replies are about 100 tokens.
 - **Latency:** casual mode must not noticeably slow replies. Measured TTFT today is 71 ms.
 - **Calendar:** day 1 = Tue 15 Dec. Launch review = Tue 5 Jan. Holidays on 25 Dec and 1 Jan may cut reviewer hours below 30.
@@ -23,14 +23,14 @@ Numbers: `python partC/estimates.py` (output in `partC/estimates_output.txt`). I
 - **Reviewer.** 45 s per rating (assumed) gives 80/h, so at most 2,400 ratings in 30 h. One 50-per-language evaluation takes 1.25 h.
 
 ## Recommendation
-**DECISION: prompt-engineering (c) as the day-1 baseline.** It has zero training cost, deploys in hours, is reversible, and sets the bar SFT must beat.
+**Prompt-engineering (c) as the day-1 baseline.** It has zero training cost, deploys in hours, is reversible, and sets the bar SFT must beat.
 Write the instructions in **English** (Indic text costs 4.8–15.5× more tokens on GPT-2/cl100k, Part A) with ≤2 short target-language examples.
 - If (c) misses the threshold after week 1, **start SFT (a)**: LoRA, Hindi/Kannada first, with the reviewer spot-checking synthetic pairs.
-- **DECISION: reject (b):** it pays a latency and serving cost on every request, and still needs the same reviewer.
+- **Reject (b):** it pays a latency and serving cost on every request, and still needs the same reviewer.
 
 ## Success metric
 **≥70% "natural" (35/50) in each of Hindi and Kannada**, rated blind against current output, with **0 meaning-changing errors.**
-Why 70%: at n=50, the Wilson 95% interval for 35/50 is [0.56, 0.81], fully above 50%, so a pass means a clear majority sound natural. DECISION: 70%, n=50.
+Why 70%: at n=50, the Wilson 95% interval for 35/50 is [0.56, 0.81], fully above 50%, so a pass means a clear majority sound natural.
 
 ## Kill criterion
 - **Tue 22 Dec:** if prompt-only is **<50%** (25/50; interval [0.37, 0.63], a coin flip) in either language, abandon it and start SFT data generation.
@@ -43,7 +43,7 @@ The reviewer rates 160 replies blind (**about 2.0 h**). Keep the best variant an
 ## Key risk
 **The reviewer covers only Hindi and Kannada, so Tamil, Telugu, Bengali and Marathi (4 of 6) have no human evaluation path within 3 weeks**,
 and their SFT data could not be checked either. Part A did not measure Bengali or Marathi.
-**DECISION, phased rollout:**
+**Mitigation, phased rollout:**
 - launch Hindi and Kannada only;
 - run the other four in shadow mode with proxies only (language-ID confidence, script share, loanword ratio vs current output). These catch broken or wrong-language replies, **not** naturalness;
 - launch those four only after a native reviewer per language passes the same 70% bar.
