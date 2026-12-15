@@ -153,6 +153,9 @@ def main():
               f"{sent_ratio('gpt2', 'hin'):.4f}x English with gpt2 but {sent_ratio('hf:xlm-roberta-base', 'hin'):.4f}x with "
               f"xlm-roberta-base for the same sentences. The served model's own tokenizer (FLM-4B) was not measured, "
               f"so its value must be computed the same way before deciding.")
+    print("\nWe did not test FLM-4B's tokenizer (128k vocabulary) because we did not have access to its tokenizer files. "
+          "corrected_analysis.py loads any HuggingFace tokenizer: add \"hf:<repo or local folder>\" to the TOKENIZERS list "
+          "(line 33) and re-run; a full run on the existing corpus took 15 s here.")
 
 
 if __name__ == "__main__":

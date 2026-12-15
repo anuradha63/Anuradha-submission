@@ -1194,3 +1194,20 @@ At the user's request (edits to `partC/estimates.py` only, then regenerate its o
 (pairs/hour, GPU-hours, training hours, rewriter latencies, Wilson intervals, dates).
 
 The memo's "884–1,473" is the same range rounded half-up from the printed 883.5–1472.5.
+
+## 2026-12-15 15:22 IST — Housekeeping: FLM-4B tokenizer note added to the A3 decision section (no experiment; timing measured at 15:19 IST)
+
+**Request:** add a sentence saying FLM-4B's tokenizer was not tested. Before writing it, I checked the drafted claims:
+- **"re-running takes under five minutes":** timed a full run, `.venv/Scripts/python -B partA/corrected_analysis.py` (3 tokenizers, cached downloads).
+  Result: **exit 0, 15 s**, output identical to the saved file. Backed.
+- **"the script accepts any HuggingFace tokenizer":** only partly true. `TOKENIZERS` is hard-coded at `partA/corrected_analysis.py:33` and there is no CLI option,
+  so adding FLM-4B needs a one-line edit (`load()` passes `hf:` specs to `AutoTokenizer.from_pretrained`).
+- **"not publicly available":** never checked, so it would have been an unverified claim.
+
+**User's choice:** corrected wording, printed by the script.
+- **Added:** "We did not test FLM-4B's tokenizer (128k vocabulary) because we did not have access to its tokenizer files. corrected_analysis.py loads any HuggingFace
+  tokenizer: add "hf:<repo or local folder>" to the TOKENIZERS list (line 33) and re-run; a full run on the existing corpus took 15 s here."
+- **Regenerated:** `.venv/Scripts/python -B partA/corrected_analysis.py > partA/corrected_analysis_results.md`, exit 0.
+- **Diff:** 2 lines added, 0 changed, so every number is identical.
+
+**Not tested:** loading a tokenizer from a local folder. That `from_pretrained` accepts a local path is standard HuggingFace behaviour, not something run here.

@@ -135,3 +135,5 @@ Paired bootstrap, 1000 resamples, seed 1337; per-sentence ratio = tokens_lang[i]
 - It absorbs script effects (bytes, graphemes) and tokenizer effects (vocabulary coverage) into one comparable figure.
 
 See the 'per sentence' column and the bootstrap table for each tokenizer above. For example, Hindi is 7.4132x English with gpt2 but 1.2466x with xlm-roberta-base for the same sentences. The served model's own tokenizer (FLM-4B) was not measured, so its value must be computed the same way before deciding.
+
+We did not test FLM-4B's tokenizer (128k vocabulary) because we did not have access to its tokenizer files. corrected_analysis.py loads any HuggingFace tokenizer: add "hf:<repo or local folder>" to the TOKENIZERS list (line 33) and re-run; a full run on the existing corpus took 15 s here.
