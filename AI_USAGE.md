@@ -71,3 +71,4 @@
 Source checks performed by Claude Code at the human's direction: FLORES license (repo README), metadata hosts, NLLB §4.1.1 wording (PDF text extraction).
 
 Claude Code wrote all scripts and first drafts. The human reviewed outputs, made routing/threshold/metric decisions, and verified claims against sources. All dead ends and self-corrections are logged in NOTEBOOK.md.
+- 2026-12-15 13:56 IST — partA/EXPLAINER.md: at the user's request, updated only the "What we have NOT shown" list. Claude Code sorted each item into done or still open and added the genuine gaps the user named, plus Bengali/Marathi/Malayalam. The human specified the criteria.

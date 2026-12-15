@@ -319,14 +319,16 @@ lands near or below 1 in tok/word and tok/byte. The tokenizer matters a lot, whi
 
 ## What we have NOT shown
 
-- **Any real-world ratio.** We have 10 non-parallel lines per language, and only 4 matched pairs. No conclusion about production traffic follows.
-- **Tokens for the same content on a real parallel corpus.** This is the measure closest to "cost per request". Not done.
-- **That Hindi costs about 6× more to serve.** Serving cost also depends on the model and hardware. Section 2 of the report
-  (throughput, `bench/bench_log.csv`) has **not been audited at all**.
+*(Updated 2026-12-15 after Steps 5–9. Done since this list was first written: parallel-corpus results (FLORES-200, `partA/corrected_analysis_results.md`),
+three tokenizers (gpt2, cl100k_base, xlm-roberta-base), and bootstrap confidence intervals.)*
+
+- **The served model's tokenizer.** FLM-4B-Instruct (128k vocab, `starter_kit/bench/model_spec.md`) was never tested. Its ratios could sit anywhere in the measured range.
+- **Output-token fertility.** Only input text was tokenized. How long replies are in each language, which also drives cost, is unmeasured.
+- **Production traffic.** FLORES is Wikimedia text. Chat, code-mixed (Hinglish) and romanized input were not tested. The bootstrap intervals cover only sentence sampling within FLORES.
+- **Bengali, Marathi (and Malayalam).** Not in our corpus, so no tokenizer numbers exist for them.
+- **The serving cost of Hindi and the other languages.** Part B audited the throughput log, but no per-language serving benchmark was run, so token ratios are not cost ratios.
 - **Any statement about XLM-R as a serving choice.** We only used its tokenizer. Which model to serve is a separate question.
-- **Other tokenizers.** Only gpt2 and xlm-roberta-base were tested.
-- **Changes (a) to (g) under XLM-R.** The one-at-a-time audit was gpt2 only.
-- **How much uncertainty there is.** No confidence intervals; the samples are too small.
+- **Changes (a) to (g) under other tokenizers.** The one-at-a-time audit was gpt2 only (toy and FLORES).
 - **Whether the Unicode version gap matters.** Python NFC uses Unicode 15.1.0; regex documents 18.0.0. Untested.
 - **What XLM-R's own internal normalization does to the text.** Not examined.
 - **The `datasets` package does not import** on this machine (Windows Application Control blocks a pyarrow DLL). Nothing so far needed it.

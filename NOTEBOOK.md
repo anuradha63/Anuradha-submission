@@ -1102,3 +1102,19 @@ I found no other later-corrected number without a visible correction.
 
 ### 10e. README.md
 Added at the repo root: setup, one command per part, provenance of `starter_kit/` and `partA/corpus/`.
+
+## 2026-12-15 13:56 IST — Housekeeping: EXPLAINER.md "What we have NOT shown" list brought up to date (no experiment)
+
+At the user's request, only that list in `partA/EXPLAINER.md` was edited (one diff hunk; nothing else in the file changed).
+- **Removed, now done:** parallel-corpus results (FLORES, Exp 9–10); multiple tokenizers (gpt2, cl100k_base, xlm-roberta-base, Exp 10); "no confidence intervals" (bootstrap, Exp 10).
+- **Kept, still not done, with updated wording:**
+  - real-world ratio → "production traffic";
+  - serving cost: dropped "Section 2 not audited" (Part B audited it), but per-language serving cost is still unmeasured;
+  - XLM-R as a serving choice;
+  - changes (a)–(g) under other tokenizers;
+  - Unicode version gap;
+  - XLM-R internal normalization;
+  - `datasets` import.
+- **Added genuine gaps:** FLM-4B tokenizer untested; output-token fertility unmeasured; Bengali/Marathi/Malayalam not in the corpus.
+
+The list is not empty, so the heading was kept.
