@@ -12,7 +12,10 @@ These are ESTIMATES, not measurements. Every input is listed in ASSUMPTIONS with
 """
 
 import math
+import sys
 from datetime import date, timedelta
+
+sys.stdout.reconfigure(encoding="utf-8")  # so "×", "–" etc. are UTF-8 when output is redirected on Windows
 
 A = {
     # serving model + hardware (measured / model_spec.md)
@@ -21,6 +24,9 @@ A = {
     "l4_bw": (300e9, "model_spec.md (peak memory bandwidth, bytes/s)"),
     "flm_itl_b1_l4_s": (0.04348, "measured: bench_log.csv batch 1 itl_ms_p50"),
     "flm_ttft_short_s": (0.0711, "measured: bench_log.csv batch 1 ttft_ms_p50"),
+    "flm_goodput_l4_b16": (294.5, "measured: bench_log.csv batch 16 short, 16 x 256 / 13.91 s (partB/kv_math.py)"),
+    "a100_speedup_lo": (3, "assumed: A100 vs L4 inference speed-up, low end"),
+    "a100_speedup_hi": (5, "assumed: A100 vs L4 inference speed-up, high end"),
     "kv_pool_gb": (12.08, "partB/kv_math.py"),
     "seq4096_gb": (0.469762048, "partB/kv_math.py"),
     "short_req_tokens": (768, "bench_log.csv short workload: 512 prompt + 256 gen"),
@@ -71,8 +77,12 @@ def main():
     gen_h = total_pairs / pairs_h
     print(f"  generation: {v('gen_tok_s'):g} tok/s x 3600 / {v('tokens_per_pair'):g} tok/pair = {pairs_h:,.0f} pairs/hour")
     print(f"  dataset: {v('pairs_per_lang'):g} x {v('n_langs'):g} langs = {total_pairs:,.0f} pairs -> {gen_h:.2f} GPU-hours")
-    print(f"  sanity: measured FLM-4B goodput on L4 (300 GB/s) at batch 64 = {v('flm_goodput_l4_b64')} tok/s; "
-          f"A100 bandwidth is {v('a100_bw') / v('l4_bw'):.1f}x L4's, so {v('gen_tok_s'):g} tok/s for a 7B model is conservative")
+    lo = v("flm_goodput_l4_b16") * v("a100_speedup_lo")
+    hi = v("flm_goodput_l4_b16") * v("a100_speedup_hi")
+    inside = "inside" if lo <= v("gen_tok_s") <= hi else "OUTSIDE"
+    print(f"  sanity: served model on L4, batch 16 short = {v('flm_goodput_l4_b16')} tok/s (bench_log.csv); "
+          f"x {v('a100_speedup_lo'):g}-{v('a100_speedup_hi'):g} assumed A100 speed-up = {lo:.1f}-{hi:.1f} tok/s; "
+          f"{v('gen_tok_s'):g} tok/s is {inside} this range")
     train_tok = total_pairs * v("train_seq_tokens") * v("epochs")
     flops = 6 * v("flm_params") * train_tok
     train_s = flops / (v("a100_bf16_flops") * v("mfu"))
