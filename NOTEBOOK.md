@@ -1211,3 +1211,28 @@ The memo's "884–1,473" is the same range rounded half-up from the printed 883.
 - **Diff:** 2 lines added, 0 changed, so every number is identical.
 
 **Not tested:** loading a tokenizer from a local folder. That `from_pretrained` accepts a local path is standard HuggingFace behaviour, not something run here.
+
+## 2026-12-15 15:25 IST — Dead end: digit-overlap alignment test on the toy samples (measured at 15:23 IST)
+
+**Hypothesis (from the user's proposed AUDIT wording):** the digit-string proxy from `check_alignment.py` could test toy-sample alignment. The draft assumed "3 of 10 English lines contain digits".
+
+**Command:**
+```
+.venv/Scripts/python -B -c "import re; [print(f, sum(bool(re.search(r'\d', l)) for l in open(f'starter_kit/corpus_sample/{f}_sample.txt', encoding='utf-8'))) for f in ('eng','hin')]"
+```
+**Result:** `eng 0`, `hin 0`. **Neither toy file contains a single digit** (any Unicode digit, `\d`). I re-ran the command after the edit; same output.
+
+**What it means:** **dead end.** The digit proxy is uninformative on the toy samples: it can neither support nor refute alignment.
+- `check_alignment.py` only reads `partA/corpus/` (FLORES).
+- The 96.94% figure is the strict Hindi match rate on FLORES: 190 of the 196 lines that contain digits, from Experiment 11, not Step 6.
+
+The proposed sentence ("Only 3 of 10 English lines contain digits … don't match") would have been false. I did not write it; I told the user, who chose replacement wording.
+
+**Change made:** in `partA/AUDIT.md` finding A2-7, "about 5 of 10 lines have a rough counterpart" is replaced by:
+- the attempted digit test and why it is uninformative (0 of 10 lines each);
+- the manual-inspection result (about 5 of 10 rough counterparts; only line 3 at the same position, partly);
+- the FLORES comparison (190/196 = 96.94%, Exp 11);
+- the note that the toy digit check was manual and check_alignment.py covers FLORES only;
+- the digit-count command and its output.
+
+**Next step:** Not started.

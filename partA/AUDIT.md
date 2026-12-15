@@ -213,7 +213,13 @@ an unstated definition. The report's "7.0× per character confirms 5.89× per wo
 - 4 more sentences have a counterpart on a *different* line;
 - the other lines have no counterpart at all.
 
-So about 5 of 10 lines have a rough counterpart (NOTEBOOK Experiment 2). (Manual inspection; see starter_kit/corpus_sample/eng_sample.txt and hin_sample.txt.) The English side also has acronyms and technical words (NASA, ISRO, GPU) that the
+We tried a simple alignment proxy, shared digits (the method in `check_alignment.py`), but neither toy file contains a digit (0 of 10 lines each), so the test is uninformative here.
+Alignment was therefore judged by manual inspection: about 5 of 10 lines have a rough counterpart, and only line 3 matches at the same position, partly (NOTEBOOK Experiment 2).
+On FLORES, the same digit check matches 190 of the 196 Hindi lines that contain digits (96.94%; NOTEBOOK Experiment 11).
+(Manual digit check on the 10-line samples; check_alignment.py covers FLORES only.)
+Digit count: `.venv/Scripts/python -B -c "import re; [print(f, sum(bool(re.search(r'\d', l)) for l in open(f'starter_kit/corpus_sample/{f}_sample.txt', encoding='utf-8'))) for f in ('eng','hin')]"` prints `eng 0` / `hin 0`.
+
+The English side also has acronyms and technical words (NASA, ISRO, GPU) that the
 Hindi side lacks. The ratio therefore mixes **which sentences were chosen** with **which language they are in**. The report never says the files are parallel;
 it is implied by the comparison.
 
