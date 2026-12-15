@@ -902,3 +902,40 @@ en.**wikibooks**.org and en.wikivoyage.org. These are consistent if the Wikibook
 I did not check the 351 URLs individually.
 
 No numbers or results changed.
+
+## 2026-12-15 13:34 IST — Step 7: A2 audit write-up (partA/AUDIT.md) and A4 memo (partA/memo.md) (measured at 13:31 IST)
+
+**Goal:** Write up findings (a)–(h) with category, explanation, reproduce command, toy and FLORES before/after numbers, and their effect on 5.89× / 7.0×.
+Then write a one-page recommendation memo. No new experiments, but I wrote one helper so that every number quoted in AUDIT.md and memo.md comes from a single command.
+
+**Command:** `.venv/Scripts/python -B partA/audit_summary.py > partA/audit_summary_results.md`
+(Reuses audit_flaws.run on the toy sample and audit_flores.run on FLORES; gpt2; plus a memo section.)
+All values match the earlier experiments (4, 5, 10, 11). Newly printed here: the **tok/char** ratios on FLORES under each change.
+
+**Result highlights** (ratio before → after the single change; "up" means fixing the flaw raises the ratio):
+- (a) toy hin tok/word 5.8871 → 5.9221 (+0.59%); FLORES kan 17.5318 → 17.8809 (+1.99%); tok/char never changes.
+- (b) toy tok/word +0.35%, tok/char +2.34%; FLORES tok/word −0.50% (kan) to +0.20% (hin); tok/char +0.95% to +1.04%.
+- (c) toy tok/word +2.92%, tok/char +2.77%; FLORES +3.42% to +3.45% tok/word, +3.38% to +3.40% tok/char.
+- (d) toy no change; FLORES hin −0.11%, others ≤+0.011%; XLM-R tel line 855: 5 unk → 0 with NFC.
+- (e) tok/word never changes; tok/char toy 6.9985 → 10.8570 (+55.13%); FLORES hin 7.1442 → 10.9346, kan → 18.9933, tam → 19.6901, tel 12.3574 → 21.5140 (+74.10%).
+- (f) no change anywhere.
+- (g) hin÷eng tok/word: toy 10 lines 5.8871, 4 matched pairs 6.1694, FLORES 6.1095 (original method throughout).
+- **Memo numbers:**
+  - cl100k ratio as a fraction of gpt2: hin 0.6420, kan 0.6520, tam 0.4920, tel 0.6390.
+  - KV cache per token from model_spec.md: 2 × 28 × 8 × 128 × 2 = 114688 bytes.
+
+**Where the brief and the numbers disagreed, I followed the numbers:**
+1. **(c) direction.** The brief said lowercasing "inflates all ratios by ~3.4% because it adds tokens to the English denominator only". The mechanism is right
+   (English 27044 → 27994 tokens when lowercased), but adding tokens to the denominator makes the ratios **smaller**. Removing `.lower()` raises them by about 3.4%.
+   AUDIT.md says the flaw **deflates** 5.89× and 7.0×. I also wrote "changes only the English side" instead of "applied only to English": `.lower()` runs on every line,
+   but only English has case.
+2. **(h) "the gap is 90% tokenizer".** No such number was ever computed. I left it out and gave the measured per-tokenizer ratios instead.
+3. **Memo "Dravidian languages cost 8–16× on GPT-2".** Measured GPT-2: kan 13.59, tam 15.54, tel 12.97, so I wrote 12.97–15.54×. The 7.64–8.86× range is cl100k_base.
+4. **Memo "cl100k_base roughly halves the gap".** Measured: cl100k's ratio is 49–65% of GPT-2's (tam 0.492 to kan 0.652). I wrote that.
+5. **"See Part B" for 114,688 bytes.** Part B does not exist yet. The figure does follow from `model_spec.md`, so I cited that and noted that Part B is not yet written.
+6. **The 20% monitoring threshold** comes from the brief, not from data, so I marked it as a DECISION.
+
+**Self-correction while writing:** I first compared effects to the sampling interval with loose wording ("about 3× wider", "well inside").
+The intervals are on the corrected per-sentence ratios, a different metric, so I changed these to plain reference statements ("for scale, the intervals span ±0.91–1.29%").
+
+**Next step:** Not started. The routing decision in memo.md is left for the user (DECISION placeholder).

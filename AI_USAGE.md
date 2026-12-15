@@ -28,3 +28,12 @@
   **[2026-12-15 13:23 IST] Update to item 5 above:** the one-liner has now been re-run and reproduces the output (63 5 5 / 58 0 0).
 - 2026-12-15 13:26 IST — The draft write-ups (partA/CORPUS.md, partA/EXPLAINER.md) were written by Claude Code (Claude Opus 5.5) and reviewed by the user. After that review, at the user's request, the "DRAFT" title marking and the "Draft written by Claude Code…" banner were removed from the top of partA/CORPUS.md. The in-text *(to verify)* markers were kept for the user's decision.
 - 2026-12-15 13:28 IST — Resolved the three *(to verify)* markers in partA/CORPUS.md at the user's request. Markers 1 and 2 were checked against the NLLB paper (arXiv:2207.04672, §4.1.1, PDF pp. 19–20). The user supplied the citation, and I confirmed the quoted wording by extracting the PDF text, using pypdf installed only in the scratchpad, not the project venv. Marker 3, my guess that the doubled quotes are a "quoting artifact", was deleted; the counts and the Experiment 10 sensitivity numbers were kept. No other CORPUS.md lines changed. NOTEBOOK housekeeping entry added.
+- 2026-12-15 13:34 IST — Step 7 (A2 audit + A4 memo), done with Claude Code (Claude Opus 5.5) (measured at 13:31 IST). Wrote partA/AUDIT.md (findings A2-1 to A2-8 + summary table), partA/memo.md (one page, 491 words, routing DECISION left blank for the user) and the helper partA/audit_summary.py (output in partA/audit_summary_results.md) so every quoted number has one reproduce command. **Where I departed from the brief, with reasons** (details in NOTEBOOK):
+  1. (c) direction: lowercasing *deflates* the ratios; the brief said "inflates".
+  2. Dropped the uncomputed "90% tokenizer" figure.
+  3. Corrected the GPT-2 Dravidian range to 12.97–15.54× (8–16× mixed in cl100k values).
+  4. Replaced "roughly halves" with the measured 49–65%.
+  5. Cited model_spec.md instead of the not-yet-written Part B for the KV figure.
+  6. Marked the 20% threshold as a DECISION.
+
+  **My own fix:** reworded loose comparisons to the sampling interval. starter_kit/ was not modified.
