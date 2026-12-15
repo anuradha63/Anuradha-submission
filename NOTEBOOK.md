@@ -1142,3 +1142,24 @@ Gaps found in the final requirement review, fixed at the user's request:
 No measured number changed.
 
 **[2026-12-15 14:46 IST CORRECTION to the entry above]** "The memo is now 530 words": `wc -w partA/memo.md` printed **529** in the same command. I typed the number instead of copying the output.
+
+## 2026-12-15 15:16 IST — Housekeeping: Part C memo revised (registers, sourced generation rate, day-1 registers, trimmed) (no experiment)
+
+At the user's request, only `partC/memo.md` was edited:
+1. **Assumptions:** "casual" now covers three registers:
+   - native script with colloquial vocabulary;
+   - Romanized ("mujhe thoda paani chahiye");
+   - code-mixed ("let's meet kal park mein").
+
+   Day 1 tests all three. Romanized is stated as *expected* hardest (an assumption, not measured).
+2. **Arithmetic:** the generation rate is now sourced. The served model generates **294.5 tok/s** at batch 16 (short prompts) on the L4, i.e. 16 × 256 / 13.91 s from `bench_log.csv`
+   (`partB/kv_math_output.txt` line 75). With an *assumed* 3–5× A100 speed-up that is **884–1,473 tok/s**; computed with `python -c "print(294.5*3, 294.5*5)"`,
+   which printed 883.5 and 1472.5 (the user's draft said ~1000–1500). The memo keeps 1,000 tok/s, so every downstream number is unchanged.
+3. **Day-1:** added the user's sentence that each prompt variant is tested in all three registers.
+4. **Trimmed:** 663 words before, **578** after (target <580).
+   - Cut: repeated justifications, the "Romanized answered in Roman script" line (now covered by "replies match the user's register"), the full fine-tune memory aside, and the duplicate SFT-data sentence in Key risk.
+   - All 7 labelled sections kept.
+   - My first rewrite was 732 words, more than before, because the additions outweighed the cuts. It took three trimming passes to get under the limit.
+
+**Known inconsistency, left as is because the user asked to edit only the memo:** `partC/estimates.py` still describes its 1,000 tok/s input as "assumed: batched 7B generation on A100".
+The memo now bases it on the served model's L4 rate × an assumed 3–5×. The number itself (1,000) is the same in both.
