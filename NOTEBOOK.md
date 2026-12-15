@@ -860,3 +860,18 @@ It is withdrawn and removed from CORPUS.md at the user's request. The original n
 **Next step:** Not started (Step 7 not begun). Waiting for review.
 
 **[2026-12-15 13:23 IST] Update to 11d:** the logged one-liner was re-run and prints `as stored 63 5 5` / `NFC 58 0 0`, matching the result above.
+
+## 2026-12-15 13:26 IST — Housekeeping: draft banners removed after user review (no experiment)
+
+After the user's review, I removed the draft banner from the top of `partA/CORPUS.md`:
+- the title "**DRAFT for review, not final**" became "# A1: Evaluation corpus";
+- the line "> Draft written by Claude Code on 2026-12-15. Please check every statement marked *(to verify)* before using it." was deleted.
+
+**Search command** (all .md files outside .venv/ and starter_kit/):
+```
+grep -n -E "Draft written by Claude Code|Please check every statement|DRAFT|\(to verify|to verify\)" $(find . -name "*.md" -not -path "./.venv/*" -not -path "./starter_kit/*" -not -path "./.git/*" | sort)
+```
+- No other file had a banner or DRAFT line at the top.
+- Matches inside earlier NOTEBOOK.md and AI_USAGE.md entries were left unchanged (logs are append-only).
+- The three *(to verify)* markers inside CORPUS.md (lines 11, 89 and 118 after the edit) were **kept** for the user to decide on.
+- No numbers or results changed.

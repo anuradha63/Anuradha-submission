@@ -1,6 +1,5 @@
-# A1: Evaluation corpus. **DRAFT for review, not final**
+# A1: Evaluation corpus
 
-> Draft written by Claude Code on 2026-12-15. Please check every statement marked *(to verify)* before using it.
 > All numbers come from `partA/prep_corpus.py` and `partA/corpus_stats.py` (NOTEBOOK Experiment 9), and from
 > `partA/check_alignment.py` and `partA/xlmr_unk_check.py` (NOTEBOOK Experiment 11).
 
