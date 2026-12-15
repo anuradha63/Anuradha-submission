@@ -1176,3 +1176,21 @@ This matches the basis now stated in partC/memo.md. The value (1000) is unchange
 1. `partC/estimates_output.txt` was not regenerated, so its line 13 still shows the old description.
 2. Line 75 still prints "… tok/s for a 7B model is conservative".
 3. The new string's "×" and "–" are written in the Windows locale encoding (cp1252), not UTF-8, when stdout is redirected or piped, because the script does not reconfigure stdout. They appear as "�" in a UTF-8 view. No crash.
+
+## 2026-12-15 15:19 IST — Housekeeping: estimates.py UTF-8 output + sanity check rebased; saved output regenerated (no experiment)
+
+At the user's request (edits to `partC/estimates.py` only, then regenerate its output):
+1. Added `import sys` (it was not imported) and `sys.stdout.reconfigure(encoding="utf-8")` after the imports, so "×" and "–" are UTF-8 when output is redirected.
+   Checked: the new output decodes as strict UTF-8.
+2. Replaced the "… for a 7B model is conservative" sanity line with one based on the L4 bench log. Three new labelled inputs:
+   - `flm_goodput_l4_b16` = 294.5 (measured: 16 × 256 / 13.91 s);
+   - `a100_speedup_lo` = 3 (assumed);
+   - `a100_speedup_hi` = 5 (assumed).
+
+   It now prints: "x 3-5 assumed A100 speed-up = 883.5-1472.5 tok/s; 1000 tok/s is inside this range".
+3. Committed the script (`ebdd32f`), then regenerated: `python partC/estimates.py > partC/estimates_output.txt` (exit 0).
+
+**Result:** diff vs the previous output shows only the 3 new ASSUMPTIONS lines, the new gen_tok_s description and the new sanity line. All computed numbers are unchanged
+(pairs/hour, GPU-hours, training hours, rewriter latencies, Wilson intervals, dates).
+
+The memo's "884–1,473" is the same range rounded half-up from the printed 883.5–1472.5.

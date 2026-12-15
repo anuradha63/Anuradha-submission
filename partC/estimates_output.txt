@@ -4,13 +4,16 @@ ASSUMPTIONS
   l4_bw                  = 3e+11          [model_spec.md (peak memory bandwidth, bytes/s)]
   flm_itl_b1_l4_s        = 0.04348        [measured: bench_log.csv batch 1 itl_ms_p50]
   flm_ttft_short_s       = 0.0711         [measured: bench_log.csv batch 1 ttft_ms_p50]
+  flm_goodput_l4_b16     = 294.5          [measured: bench_log.csv batch 16 short, 16 x 256 / 13.91 s (partB/kv_math.py)]
+  a100_speedup_lo        = 3              [assumed: A100 vs L4 inference speed-up, low end]
+  a100_speedup_hi        = 5              [assumed: A100 vs L4 inference speed-up, high end]
   kv_pool_gb             = 12.08          [partB/kv_math.py]
   seq4096_gb             = 0.469762       [partB/kv_math.py]
   short_req_tokens       = 768            [bench_log.csv short workload: 512 prompt + 256 gen]
   flm_goodput_l4_b64     = 755.7          [measured: partB goodput, short batch 64]
   a100_bw                = 2.039e+12      [spec: A100-80GB SXM ~2.0 TB/s]
   a100_bf16_flops        = 3.12e+14       [spec: A100 dense bf16 peak]
-  gen_tok_s              = 1000           [assumed: batched 7B generation on A100, conservative]
+  gen_tok_s              = 1000           [based on bench_log.csv batch-16 short (294.5 tok/s on L4) × 3–5× A100 speed-up; rounded down to 1000]
   tokens_per_pair        = 300            [assumed: ~150-token formal reply + ~150-token casual rewrite]
   pairs_per_lang         = 2000           [assumed]
   n_langs                = 6              [scenario]
@@ -31,7 +34,7 @@ ASSUMPTIONS
 (1) SFT on synthetic pairs
   generation: 1000 tok/s x 3600 / 300 tok/pair = 12,000 pairs/hour
   dataset: 2000 x 6 langs = 12,000 pairs -> 1.00 GPU-hours
-  sanity: measured FLM-4B goodput on L4 (300 GB/s) at batch 64 = 755.7 tok/s; A100 bandwidth is 6.8x L4's, so 1000 tok/s for a 7B model is conservative
+  sanity: served model on L4, batch 16 short = 294.5 tok/s (bench_log.csv); x 3-5 assumed A100 speed-up = 883.5-1472.5 tok/s; 1000 tok/s is inside this range
   training tokens: 12,000 x 400 x 3 epochs = 14.4M
   training FLOPs (6 x params x tokens, full-FT upper bound) = 3.629e+17; at 30% of 312 TFLOPS = 1.08 hours
   memory: full fine-tune with Adam ~16 bytes/param = 67.2 GB before activations (tight on 80 GB); LoRA keeps frozen fp16 weights = 8.4 GB + small adapters
