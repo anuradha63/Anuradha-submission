@@ -19,8 +19,8 @@ Reproduce: `.venv/Scripts/python partA/corrected_analysis.py`
 
 ## 2. Routing recommendation
 
-**DECISION: The intern recommends: ___**
-*(This is my call to make; the analysis below frames it.)*
+**Recommendation:** Route Kannada, Tamil and Telugu to a model served with a multilingual tokenizer (target: token ratio ≤2× English). Hindi can remain on the
+current model if cl100k_base is the served tokenizer (4.76×); if GPT-2-class tokenization is served, route Hindi as well.
 
 **The trade-off:**
 - **On GPT-2,** Kannada, Tamil and Telugu need **12.97–15.54× more tokens per sentence** than English, and Hindi needs 7.41×. Token count drives cost and latency,
@@ -39,9 +39,9 @@ Reproduce: `.venv/Scripts/python partA/corrected_analysis.py`
 
 ## 4. One production metric to monitor
 
-**Realized tokens per request, by language,** compared against the ratio this analysis predicts for the served tokenizer. If the actual ratio diverges from the
-FLORES-based prediction by more than 20%, revisit this analysis.
-*(DECISION: the 20% threshold is a starting value chosen by judgment, not derived from data.)*
+**Realized tokens per request, by language,** compared against the ratio this analysis predicts for the served tokenizer.
+Flag for review when the realized tokens-per-request ratio diverges from the FLORES-based prediction by more than 20% for any language. This is well outside the
+±1–2% measurement uncertainty but allows for natural domain shift between Wikimedia text and production traffic.
 
 **Memory link:** each token held in context costs **114,688 bytes of KV-cache** on FLM-4B. That is 2 (K, V) × 28 layers × 8 KV heads × 128 head_dim × 2 bytes (fp16),
 from `model_spec.md`; Part B, not yet written, will cover serving in depth. So higher token counts per request also reduce how many requests fit in a batch,

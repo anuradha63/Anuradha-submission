@@ -939,3 +939,18 @@ All values match the earlier experiments (4, 5, 10, 11). Newly printed here: the
 The intervals are on the corrected per-sentence ratios, a different metric, so I changed these to plain reference statements ("for scale, the intervals span ±0.91–1.29%").
 
 **Next step:** Not started. The routing decision in memo.md is left for the user (DECISION placeholder).
+
+## 2026-12-15 13:37 IST — Housekeeping: memo.md decisions filled in by the user (no experiment)
+
+At the user's request, the two DECISION placeholders in `partA/memo.md` were replaced with the user's own wording, and every "DECISION:" marker was removed:
+1. **Routing:** route Kannada, Tamil and Telugu to a model served with a multilingual tokenizer (target ≤2× English). Hindi can stay on the current model if
+   cl100k_base is served (4.76×); if GPT-2-class tokenization is served, route Hindi as well.
+2. **Monitoring:** flag for review when the realized tokens-per-request ratio diverges from the FLORES-based prediction by more than 20% for any language. The memo
+   says this is "well outside the ±1–2% measurement uncertainty".
+
+**Note for the record** (no change made; the text is the user's):
+- The measured 95% bootstrap half-widths are ±0.91% to ±1.29% (Experiment 10 correction), so "±1–2%" is a looser envelope than measured.
+- The ≤2× target is met on FLORES only by xlm-roberta-base (1.2466–1.3529×). GPT-2 and cl100k_base exceed it for all four languages.
+- The served FLM-4B tokenizer is still unmeasured (memo caveat 1).
+
+The memo is 494 words. No numbers or results changed.
