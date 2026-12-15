@@ -1,0 +1,67 @@
+ASSUMPTIONS
+  flm_params             = 4.2e+09        [model_spec.md]
+  kv_bytes_per_token     = 114688         [partB/kv_math.py]
+  l4_bw                  = 3e+11          [model_spec.md (peak memory bandwidth, bytes/s)]
+  flm_itl_b1_l4_s        = 0.04348        [measured: bench_log.csv batch 1 itl_ms_p50]
+  flm_ttft_short_s       = 0.0711         [measured: bench_log.csv batch 1 ttft_ms_p50]
+  kv_pool_gb             = 12.08          [partB/kv_math.py]
+  seq4096_gb             = 0.469762       [partB/kv_math.py]
+  short_req_tokens       = 768            [bench_log.csv short workload: 512 prompt + 256 gen]
+  flm_goodput_l4_b64     = 755.7          [measured: partB goodput, short batch 64]
+  a100_bw                = 2.039e+12      [spec: A100-80GB SXM ~2.0 TB/s]
+  a100_bf16_flops        = 3.12e+14       [spec: A100 dense bf16 peak]
+  gen_tok_s              = 1000           [assumed: batched 7B generation on A100, conservative]
+  tokens_per_pair        = 300            [assumed: ~150-token formal reply + ~150-token casual rewrite]
+  pairs_per_lang         = 2000           [assumed]
+  n_langs                = 6              [scenario]
+  train_seq_tokens       = 400            [assumed: prompt + casual reply per example]
+  epochs                 = 3              [assumed]
+  mfu                    = 0.3            [assumed model-FLOPs utilisation for LoRA fine-tuning]
+  reply_tokens           = 100            [assumed casual reply length]
+  rewriter_params        = 1e+09          [scenario: <=1B]
+  sys_prompt_tokens      = 150            [assumed: within the 100-200 range]
+  review_s_per_item      = 45             [assumed: read query + reply, give one rating]
+  reviewer_h_per_week    = 10             [scenario]
+  weeks                  = 3              [scenario: launch review in 3 weeks]
+  eval_n                 = 50             [chosen sample size per language]
+  threshold              = 0.7            [chosen success threshold]
+  day1_variants          = 4              [assumed: 3 new prompts + current prompt as control]
+  day1_queries           = 20             [scenario]
+
+(1) SFT on synthetic pairs
+  generation: 1000 tok/s x 3600 / 300 tok/pair = 12,000 pairs/hour
+  dataset: 2000 x 6 langs = 12,000 pairs -> 1.00 GPU-hours
+  sanity: measured FLM-4B goodput on L4 (300 GB/s) at batch 64 = 755.7 tok/s; A100 bandwidth is 6.8x L4's, so 1000 tok/s for a 7B model is conservative
+  training tokens: 12,000 x 400 x 3 epochs = 14.4M
+  training FLOPs (6 x params x tokens, full-FT upper bound) = 3.629e+17; at 30% of 312 TFLOPS = 1.08 hours
+  memory: full fine-tune with Adam ~16 bytes/param = 67.2 GB before activations (tight on 80 GB); LoRA keeps frozen fp16 weights = 8.4 GB + small adapters
+  GPU window: 14 days x 24 h = 336 GPU-hours; generation + 1 training run use 2.1 h = 0.6%
+
+(2) <=1B rewriter after the main model
+  measured overhead factor: FLM-4B ITL 43.48 ms vs bandwidth floor 28.00 ms = 1.553x
+  A100: per-token 1.52 ms -> 100-token reply adds 152 ms
+  L4 (serving GPU): per-token 10.35 ms -> 100-token reply adds 1035 ms
+  streaming cost: the rewriter needs the main reply first, so time-to-first-token rises from 71 ms (measured) to >= 4419 ms (+ 100 main tokens x 43.48 ms)
+  co-located on the L4: KV pool 12.08 -> 10.08 GB; 4096-token capacity 25.72 -> 21.46 sequences
+
+(3) prompt-engineering only
+  extra KV per request: 150 x 114688 = 17.2 MB; vs a 768-token short request = +19.5% tokens
+  training compute: 0
+
+REVIEWER
+  throughput: 3600 / 45 s = 80 ratings/hour; 10 h/week x 3 weeks = 2,400 ratings max
+  day-1: 4 variants x 20 queries x 2 langs = 160 ratings = 2.0 h
+  one success evaluation: 50 x 2 langs = 100 ratings = 1.25 h
+  languages with a reviewer: 2 of 6 (33%)
+
+SUCCESS METRIC
+  35/50 = 70% natural -> Wilson 95% interval [0.562, 0.809]
+  25/50 = 50% natural -> Wilson 95% interval [0.366, 0.634]
+
+DATES
+  day 1                        2026-12-15 (Tuesday)
+  end of week 1                2026-12-22 (Tuesday)
+  end of GPU window (2 weeks)  2026-12-29 (Tuesday)
+  launch review (3 weeks)      2027-01-05 (Tuesday)
+  holiday inside window: 2026-12-25 (Friday)
+  holiday inside window: 2027-01-01 (Friday)

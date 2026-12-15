@@ -1000,3 +1000,43 @@ It is a memory bottleneck, not compute.
 - vLLM's metric name `vllm:num_preemptions_total` is from memory and may vary by version; the write-up says so.
 
 **Next step:** Not started (Step 9 not begun). Suggested test: rerun long prompts at batch 25/26/28 and with the cap of 24, to check the predictions.
+
+## 2026-12-15 13:49 IST — Step 9: Part C decision memo (partC/memo.md) (estimates computed at 13:48 IST)
+
+**Source of requirements:** `../AI_Intern_Assignment_2026.pdf` (outside the repo; text extracted with pypdf from the scratchpad). Part C requires labelled assumptions,
+back-of-envelope arithmetic (data volume, training or serving cost, reviewer throughput), a success metric with a numeric threshold, a kill criterion with a date,
+and a day-1 experiment, in ≤1 page. The PDF also states that fabricated evidence is an automatic fail, so every estimate is computed by a script and labelled with its source.
+
+**Command:** `python partC/estimates.py > partC/estimates_output.txt`
+(Inputs are tagged measured / spec-from-memory / assumed.)
+
+**Result (estimates, not measurements):**
+- **SFT:** 12,000 pairs/h at an assumed 1000 tok/s; 12k pairs = 1.00 GPU-h. LoRA training on 14.4M tokens = 3.629e17 FLOPs = 1.08 h at 30% MFU.
+  Generation plus training = 2.1 h = **0.6% of 336 GPU-h**. A full fine-tune would need 67.2 GB for Adam state.
+- **Rewriter:** the measured FLM-4B overhead factor is 1.553× its bandwidth floor (43.48 vs 28.00 ms). Applied to a 1B model:
+  - A100: 1.52 ms/token, so **152 ms per 100-token reply**;
+  - L4: 10.35 ms/token, so **1035 ms**;
+  - TTFT rises from 71 ms to **≥4419 ms** (it must wait for the main reply);
+  - co-located on the L4, the KV pool drops 12.08 → 10.08 GB, and 4096-token capacity 25.72 → 21.46 sequences.
+- **Prompt-only:** 150 tokens × 114,688 B = 17.2 MB per request (+19.5% on a 768-token request).
+- **Reviewer:** 80 ratings/h, ≤2,400 in 30 h. Day-1 test = 160 ratings = 2.0 h. One evaluation = 100 ratings = 1.25 h.
+- **Thresholds:** Wilson 95% interval for 35/50 = [0.562, 0.809]; for 25/50 = [0.366, 0.634].
+- **Dates:** week 1 ends Tue 2026-12-22; GPU window ends Tue 2026-12-29; launch review Tue 2027-01-05; holidays Fri 2026-12-25 and Fri 2027-01-01.
+
+**What it means:**
+- Compute does not limit SFT. The binding constraints are reviewer coverage (2 of 6 languages) and the quality of locally generated casual text.
+- The rewriter's real cost is lost streaming plus serving capacity on the L4, not the ~50–100 ms the brief suggested. That figure is the rewriter's own time on an A100 only.
+- Prompt-only is cheapest to try first. The memo recommends it as the baseline, with SFT as escalation, and marks every judgment call DECISION.
+
+**Where I departed from the brief:**
+1. The rewriter latency is my computed **152 ms (A100) / 1035 ms (L4)** plus the TTFT effect, instead of "~50–100 ms".
+2. I added Part A's link: write the system prompt in English, because Indic text costs 4.76–15.54× more tokens on GPT-2/cl100k.
+3. The day-1 experiment uses 4 variants (3 + the current prompt as control) so the baseline is measured.
+4. The first draft of memo.md was 787 words, too long for one page. I trimmed it to 669.
+
+**Unverified inputs:**
+- The A100 specs (2,039 GB/s, 312 TFLOPS) are from memory.
+- 1000 tok/s generation, 300 tok/pair, 30% MFU and 45 s per rating are assumptions.
+- The base model's ability in these languages is untested; day 1 is designed to check it.
+
+**Next step:** Not started. The DECISION items in partC/memo.md await the user's review.
