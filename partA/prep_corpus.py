@@ -108,10 +108,11 @@ def verify():
             lines = lines[:-1]
         n_empty = sum(1 for l in lines if l.strip() == "")
         n_cr = raw.count(b"\r")
-        status = "OK" if len(lines) == EXPECTED_LINES and n_empty == 0 else "FAIL"
+        has_bom = raw.startswith(b"\xef\xbb\xbf")  # kept outside the f-string: backslashes in f-string
+        status = "OK" if len(lines) == EXPECTED_LINES and n_empty == 0 else "FAIL"  # expressions need Python 3.12+
         ok &= status == "OK"
         print(f"{short}: {len(lines)} lines, {n_empty} empty/blank, trailing newline: {trailing_newline}, "
-              f"\\r bytes: {n_cr}, BOM: {raw.startswith(b'\xef\xbb\xbf')} -> {status}")
+              f"\\r bytes: {n_cr}, BOM: {has_bom} -> {status}")
         rows[short] = lines
     if not ok:
         sys.exit("ERROR: parallelism check failed")

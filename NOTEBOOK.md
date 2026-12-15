@@ -1052,3 +1052,53 @@ The user approved the memo's choices. All 5 "DECISION" markers were removed and 
 
 **Conservative-choice rule:** none of the 5 markers offered two alternatives; each stated a single choice. Marker 2 describes a sequence (prompt-only first, then SFT if it fails),
 not a choice between two options, so nothing had to be picked. No numbers changed.
+
+## 2026-12-15 13:55 IST — Step 10: final review: notebook integrity, script runs, README (checks run at 13:52–13:53 IST)
+
+### 10a. Do all scripts run, and are their outputs stable?
+**Commands** (venv Python; the stdlib-only scripts were also run with the system Python):
+```
+.venv/Scripts/python partA/corrected_analysis.py   # exit 0, output byte-identical to partA/corrected_analysis_results.md
+.venv/Scripts/python partA/audit_summary.py        # exit 0, identical to partA/audit_summary_results.md
+.venv/Scripts/python partB/kv_math.py              # exit 0, identical to partB/kv_math_output.txt (system python: exit 0)
+.venv/Scripts/python partC/estimates.py            # exit 0, identical to partC/estimates_output.txt (system python: exit 0)
+.venv/Scripts/python partA/prep_corpus.py          # exit 0, all 5 files OK; corpus files unchanged (git shows no diff)
+```
+**Result:** all exit 0; all outputs reproduce exactly, including the seeded bootstrap.
+
+**Fix made (no failure on 3.13, but a compatibility problem for the README's "Python 3.10+"):** `partA/prep_corpus.py` line 114 had a backslash inside
+an f-string expression (`{raw.startswith(b'\xef\xbb\xbf')}`). Python before 3.12 rejects that with a SyntaxError. I moved it into a variable `has_bom`.
+Re-ran: exit 0, output unchanged. **Not verified on 3.10/3.11:** only Python 3.13.15 is installed (`py -0p`). The README says "tested only on 3.13.15".
+
+### 10b. Is NOTEBOOK.md chronological?
+The `## ` headings in file order run 2026-12-14 23:41 → 2026-12-15 13:51, all increasing. Experiment 8's heading (00:25) was written at 00:37, as the appended correction already notes.
+Command: `grep -n "^## " NOTEBOOK.md`.
+
+### 10c. Was anything deleted or rewritten? (append-only check over git history)
+Command: for each commit touching NOTEBOOK.md, count removed lines: `git show <commit> -- NOTEBOOK.md | grep -E "^-[^-]"`.
+Result: 18 of 21 commits only added lines. **3 commits changed one earlier line each:**
+1. `f574c7a`: Experiment 4's "+4.4%" sentence was **struck through** (text kept) with a retraction note. Visible.
+2. `c5f1817`: Experiment 7's "about 2 byte-fragment tokens" was **struck through** (text kept, at the user's request) with a correction note. Visible.
+3. `d20049c`: **Experiment 5's placeholder command was replaced in place, and the original line was removed.** This broke append-only. The original line was:
+   ```
+   .venv/Scripts/python -c "import sys; sys.path.insert(0,'partA'); from audit_flaws import *; ..."   (full command in AI_USAGE / session; computes each ratio with run())
+   ```
+   It was replaced with `.venv/Scripts/python partA/sum_check.py`, which produces the same numbers (verified at the time). The original is quoted here so the record is complete.
+
+### 10d. Are all later-corrected numbers corrected in visible later entries?
+
+| original claim | where | corrected in |
+|---|---|---|
+| "strip() probably removes \r" | Exp 1 | Exp 3 (text mode removes it first) |
+| "+4.4% if you sum" | Exp 4 | Exp 5 (+3.86%), struck through |
+| "about 2 fragment tokens per code point" | Exp 7 | Exp 8 (1.59), struck through |
+| Exp 8 timestamp 00:25 | Exp 8 | appended correction (written 00:37) |
+| Hindi endings listed top 5 only (sum 1002) | Exp 9 | Exp 11a (sum 1012) |
+| "row 1012 Telugu drops a clause" | Exp 9, Exp 10 assumption 1 | Exp 11f (withdrawn) |
+| "about ±1.2%", "up to 5×" | Exp 10 | appended correction (0.91–1.29%, 4.61×) |
+| memo "494 words" | memo housekeeping | appended correction (526) |
+
+I found no other later-corrected number without a visible correction.
+
+### 10e. README.md
+Added at the repo root: setup, one command per part, provenance of `starter_kit/` and `partA/corpus/`.

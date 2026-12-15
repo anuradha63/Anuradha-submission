@@ -47,3 +47,27 @@
   **Unverified:** the vLLM metric name (from memory, flagged in the text), and every cap/fp8 prediction (model-based, not measured). starter_kit/ was not modified.
 - 2026-12-15 13:49 IST — Step 9 (Part C memo), done with Claude Code (Claude Opus 5.5) (estimates computed at 13:48 IST). Read the Part C requirements in ../AI_Intern_Assignment_2026.pdf. Wrote partC/estimates.py (all arithmetic; inputs tagged measured/spec/assumed; output in partC/estimates_output.txt) and partC/memo.md (669 words; all required labels; DECISION markers on judgment calls). **Departures from the brief:** I replaced the suggested "~50–100 ms" rewriter latency with computed values (152 ms on A100, 1035 ms on the serving L4, TTFT ≥4.4 s), and used a 4-variant day-1 test including a control. **What I got wrong:** the first draft was 787 words (over one page) and was trimmed. **Not verified:** the A100 specs are from memory, and the throughput, rating-speed and MFU figures are assumptions labelled as such. starter_kit/ was not modified.
 - 2026-12-15 13:51 IST — partC/memo.md: removed all 5 DECISION markers at the user's request after their review; the recommendations are kept verbatim. Checked each marker for two alternatives (the user's rule was to pick the more conservative one); none had two, so no choice was made.
+- 2026-12-15 13:55 IST — Step 10 (final polish), done with Claude Code (Claude Opus 5.5). Wrote README.md. Ran every script (all exit 0, outputs byte-identical to the saved ones). Fixed a Python <3.12 f-string incompatibility in partA/prep_corpus.py (untested on 3.10/3.11). Audited NOTEBOOK.md: chronological; 3 in-place edits found, 2 visible strike-throughs plus 1 replaced placeholder (d20049c), whose original text is now quoted in a later entry. **My mistake, found in this review:** the d20049c in-place replacement broke append-only when I made it.
+
+**Review addendum: who did what, per entry above.** In every step the human wrote the instructions: what to run, which corpus, languages, tokenizers and changes to test, and what to write. Claude Code wrote the code, ran it, drafted text and logged.
+
+| entry | Claude Code did | the human decided / caught |
+|---|---|---|
+| Step 0 (23:41; the human's "Step 1") | git, venv, .gitignore, reproduction run; raised the CRLF concern | the setup steps and packages; to reproduce first |
+| Step 2 (23:55) | side-by-side check, Hindi glosses, CRLF experiment | to test parallelism and CRLF; the glosses were flagged for the human to check |
+| Step 3 (23:59) | fertility_fixed.py switches, audit_flaws.py; proposed which fixes are "justified" | changes (a)–(g) and the matched-pairs set; reviewed the "justified" choice |
+| Step 4 + follow-up (00:05, 00:08) | per-line breakdown, sum check, XLM-R/bytes comparison; caught its own placeholder | **caught the uncomputed "+4.4%"**; asked about the 1.265 coincidence, Unicode versions, XLM-R, bytes |
+| EXPLAINER (00:25) | explainer, new measurements; caught 3 of its own corrections | structure; asked for unrounded values, which exposed the 6.987/6.998 rounding issue |
+| Step 5 (13:00) | download/extract/stats scripts; checked the license and metadata online | FLORES-200 devtest, the 5 languages, plain-text source only, no datasets |
+| Step 6 + follow-up (13:15, 13:16) | flaw table on FLORES, 3-tokenizer analysis, bootstrap; caught its own approximations | the tokenizers, method, bootstrap design, quote sensitivity |
+| CORPUS fixes (13:23) | alignment check (plus a looser variant), unk diagnosis, strip test | **the list of fixes, including withdrawing the Telugu row-1012 claim**; asked for the unk and whitespace checks |
+| Banners / markers (13:26, 13:28) | edits; extracted the NLLB PDF text to confirm wording | removing the banners; **supplied the NLLB §4.1.1 citation**; how to resolve each marker |
+| Step 7 (13:34) | AUDIT.md, memo.md, audit_summary.py; flagged 5 brief points that contradicted the data (e.g. direction of (c)) | the findings list, categories and structure |
+| A4 memo decisions (13:37) | inserted text; flagged that "±1–2%" is looser than measured | **the routing recommendation and the 20% monitoring threshold** (human's own wording) |
+| Step 8 (13:41) | kv_math.py, serving_analysis.md; found that the cap helps batch 48 but not batch 32 | the B1–B4 structure and the proposed config direction |
+| Step 9 + markers (13:49, 13:51) | estimates.py, memo; computed rewriter latency instead of the brief's figure | **prompt-first recommendation (prescribed in the brief); approved the 70%/n=50 threshold, kill dates and phased rollout** |
+| Step 10 (this entry) | README, runs, notebook audit | the review checklist |
+
+Source checks performed by Claude Code at the human's direction: FLORES license (repo README), metadata hosts, NLLB §4.1.1 wording (PDF text extraction).
+
+Claude Code wrote all scripts and first drafts. The human reviewed outputs, made routing/threshold/metric decisions, and verified claims against sources. All dead ends and self-corrections are logged in NOTEBOOK.md.
