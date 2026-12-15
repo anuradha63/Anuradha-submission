@@ -77,3 +77,4 @@ Claude Code wrote all scripts and first drafts. The human reviewed outputs, made
   2. The 290 − 95 − 7 = 188 breakdown came from a command, not a manual calculation.
 
   I put the A3 text into corrected_analysis.py's output rather than hand-editing the generated results file, to keep the file reproducible.
+  **[2026-12-15 14:46 IST] My mistake:** I logged the A4 memo as 530 words; `wc` printed 529. Corrected with an appended note. This is the second time I typed a word count instead of copying it from the output.

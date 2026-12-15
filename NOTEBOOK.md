@@ -1140,3 +1140,5 @@ Gaps found in the final requirement review, fixed at the user's request:
    - AUDIT.md: "capitalized forms are often single tokens" became "in these examples, capitalized forms are single tokens".
    - A4 memo: the first caveat is labelled "The biggest:" and the other two are "Secondary caveats". The memo is now 530 words.
 No measured number changed.
+
+**[2026-12-15 14:46 IST CORRECTION to the entry above]** "The memo is now 530 words": `wc -w partA/memo.md` printed **529** in the same command. I typed the number instead of copying the output.
