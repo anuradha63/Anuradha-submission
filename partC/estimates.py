@@ -29,7 +29,7 @@ A = {
     "a100_bw": (2039e9, "spec: A100-80GB SXM ~2.0 TB/s"),
     "a100_bf16_flops": (312e12, "spec: A100 dense bf16 peak"),
     # judgment calls
-    "gen_tok_s": (1000, "assumed: batched 7B generation on A100, conservative"),
+    "gen_tok_s": (1000, "based on bench_log.csv batch-16 short (294.5 tok/s on L4) × 3–5× A100 speed-up; rounded down to 1000"),
     "tokens_per_pair": (300, "assumed: ~150-token formal reply + ~150-token casual rewrite"),
     "pairs_per_lang": (2000, "assumed"),
     "n_langs": (6, "scenario"),

@@ -1163,3 +1163,16 @@ At the user's request, only `partC/memo.md` was edited:
 
 **Known inconsistency, left as is because the user asked to edit only the memo:** `partC/estimates.py` still describes its 1,000 tok/s input as "assumed: batched 7B generation on A100".
 The memo now bases it on the served model's L4 rate × an assumed 3–5×. The number itself (1,000) is the same in both.
+
+## 2026-12-15 15:17 IST — Housekeeping: estimates.py source string for gen_tok_s updated (no experiment)
+
+At the user's request, only `partC/estimates.py` line 32 was changed. The description of the 1,000 tok/s input went from
+"assumed: batched 7B generation on A100, conservative" to "based on bench_log.csv batch-16 short (294.5 tok/s on L4) × 3–5× A100 speed-up; rounded down to 1000".
+This matches the basis now stated in partC/memo.md. The value (1000) is unchanged.
+
+**Check:** `python -B partC/estimates.py` exits 0, and `diff` against `partC/estimates_output.txt` differs **only** in that ASSUMPTIONS line (line 13). Every computed number is identical.
+
+**Left as is (outside the requested edit), flagged to the user:**
+1. `partC/estimates_output.txt` was not regenerated, so its line 13 still shows the old description.
+2. Line 75 still prints "… tok/s for a 7B model is conservative".
+3. The new string's "×" and "–" are written in the Windows locale encoding (cp1252), not UTF-8, when stdout is redirected or piped, because the script does not reconfigure stdout. They appear as "�" in a UTF-8 view. No crash.
