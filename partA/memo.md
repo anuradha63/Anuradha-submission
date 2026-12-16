@@ -40,7 +40,7 @@ Flag for review when the realized tokens-per-request ratio diverges from the FLO
 ±1–2% measurement uncertainty but allows for natural domain shift between Wikimedia text and production traffic.
 
 **Memory link:** each token held in context costs **114,688 bytes of KV-cache** on FLM-4B. That is 2 (K, V) × 28 layers × 8 KV heads × 128 head_dim × 2 bytes (fp16),
-from `model_spec.md`; Part B, not yet written, will cover serving in depth. So higher token counts per request also reduce how many requests fit in a batch,
+from `model_spec.md`; Part B covers serving in depth. So higher token counts per request also reduce how many requests fit in a batch,
 and with it throughput.
 
 Reproduce the cl100k fractions and the KV figure: `.venv/Scripts/python partA/audit_summary.py --finding memo`

@@ -1248,3 +1248,7 @@ leading with the untested FLM-4B tokenizer. The "Secondary caveats" subheading w
 - the note that the intervals cover only sentence-sampling noise (still in partA/CORPUS.md and Experiment 10).
 
 The memo is now 501 words (wc). No numbers changed.
+
+## Final review (2026-12-16)
+
+Ran comprehensive check of all deliverables against PDF requirements. 33/33 numbers verified against fresh script output. Found and fixed: memo.md still referenced "Part B, not yet written" — corrected. All four required scripts exit 0. Submission zipped (306 files, 2.30 MB).
